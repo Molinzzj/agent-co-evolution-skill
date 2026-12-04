@@ -1,0 +1,22 @@
+# Local sensitive denylist (NEVER commit to Git)
+.sync-denylist.local
+sync_config.local.json
+
+# Python & caches
+__pycache__/
+*.py[cod]
+*.bak
+*.log
+_tmp_*
+
+# Secrets & keys
+.env
+.env.*
+*.key
+*.pem
+*.p12
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
