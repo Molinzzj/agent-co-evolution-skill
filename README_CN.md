@@ -4,28 +4,28 @@
 
 一套**跨 Agent 通用、极致省 Token、安全防泄露优先的「人机共同成长」Skill**，适用于 **Antigravity、Claude Code、OpenAI Codex、Cursor、Gemini CLI、OpenCode** 等所有支持开放 Skills 规范的 AI 编程助手。
 
-与其把几百行杂乱规则一次性塞进全局上下文，本 Skill 建立了一套可持续进化的闭环机制：保持极简常驻个人内核 → 新项目通过逐题深聊与三层寻宝一键建骨架 → 开发期用范围守卫与状态压缩防发散 → 里程碑结束走「三级漏斗」沉淀真实可复用经验 → 引入外部扩展前强制过五步安全审计 → 用白名单脱敏同步到 Git 并以独立 Agent 身份提交、绝不污染用户全局 Git 配置。
+与其把几百行杂乱规则一次性塞进全局上下文，这个 Skill 提供了一套好维护、低消耗的日常工程习惯：平时只常驻极简的个人全局说明 → 新项目逐题聊清需求再低成本查找可用工具并建好目录 → 开发时控范围、阶段收尾把状态压到 60 行以内 → 项目做完只把实测有效、能跨项目复用的经验写进全局 → 装第三方扩展前先跑五步安全检查 → 用白名单脱敏同步到 Git，且提交署名用独立 Agent 身份、不碰用户本机全局 Git 配置。
 
-## 三大核心北极星
+## 三个核心原则
 
-1. **经济（省 Token 铁律）**：采用渐进式披露（`SKILL.md` 路由总纲 + 按需单篇读取 `references/*.md`）、局部检索优先于通读大文件、项目专属能力默认最小作用域落盘。
-2. **安全（防外来风险与零泄露）**：严禁明文凭据落盘；本地专属敏感词留在被 `.gitignore` 忽略的 `.sync-denylist.local` 中；引入或更新任何第三方 Skill / MCP / Plugin / Hook 前必须先过五步安全审计。
-3. **质量（真实经验可复用）**：只把经过实测验证且跨项目可复用的规律升格进全局记忆，并且任何全局记忆修改前必先展示摘要或 diff 由用户确认。
+1. **省 Token**：按需读取文档（`SKILL.md` 索引表 + 命中哪篇读哪篇 `references/*.md`），代码优先局部搜索不整篇通读，项目专属能力默认只装在当前项目目录里。
+2. **安全防泄露**：文档和代码里绝不写明文凭据；个人敏感词留在被 `.gitignore` 忽略的 `.sync-denylist.local` 里；装或更新任何第三方 Skill / MCP / Plugin / Hook 前必须先做五步安全检查。
+3. **经验可复用**：只有经过实测、且多项目用得上的经验才写进全局规则，改全局文件前必须先给用户看摘要或 diff 确认。
 
-## 共同成长闭环
+## 整个工作流怎么转
 
 ```mermaid
 flowchart TD
-    Boot["1. 初建个人轻内核<br>(bootstrap-interview.md)"] --> Onboard["2. 新项目启动与寻宝<br>(project-onboarding.md)"]
-    Onboard -->|"范围守卫 & 状态压缩"| Work["3. 日常开发闭环<br>(scope-and-compaction.md)"]
-    Work -->|"需要引入外部能力"| Audit["4. 五步安全审计闸门<br>(extension-security-audit.md)"]
+    Boot["1. 初始化个人全局配置<br>(bootstrap-interview.md)"] --> Onboard["2. 新项目启动与找现成工具<br>(project-onboarding.md)"]
+    Onboard -->|"控范围 & 压缩状态"| Work["3. 日常开发规范<br>(scope-and-compaction.md)"]
+    Work -->|"需要装第三方工具"| Audit["4. 五步安全检查<br>(extension-security-audit.md)"]
     Audit --> Work
-    Work -->|"里程碑 / 阶段收尾"| Retro["5. 三级漏斗复盘与瘦身<br>(retro-funnel.md)"]
-    Retro -->|"diff 经用户确认"| Sync["6. 白名单脱敏同步 & Agent Git 归属<br>(memory-sync-and-git.md)"]
+    Work -->|"阶段收尾 / 复盘"| Retro["5. 三步复盘与清理规则<br>(retro-funnel.md)"]
+    Retro -->|"diff 经用户确认"| Sync["6. 白名单脱敏同步 & Agent Git 署名<br>(memory-sync-and-git.md)"]
     Sync --> Boot
 ```
 
-## 仓库目录与模块导航
+## 仓库目录结构
 
 ```text
 agent-co-evolution-skill/
@@ -35,23 +35,23 @@ agent-co-evolution-skill/
 ├── .gitignore
 └── skills/
     └── agent-co-evolution/
-        ├── SKILL.md                                  # 单入口总控（仅占 1 条描述位，按场景路由读取）
+        ├── SKILL.md                                  # 入口索引（只占 1 条描述位，按场景跳读）
         ├── references/
-        │   ├── bootstrap-interview.md                # 1. 初建个人共同成长体系：逐题访谈与轻内核模板
-        │   ├── project-onboarding.md                 # 2. 新项目启动：深度访谈 + 省 Token 三层能力寻宝
-        │   ├── scope-and-compaction.md               # 3. 日常纪律：范围守卫与 ≤60 行状态快照压缩
-        │   ├── retro-funnel.md                       # 4. 持续进化：三级漏斗经验升格与防膨胀体检
-        │   ├── extension-security-audit.md           # 5. 安全闸门：外部 Skill/MCP/Plugin 五步审计
-        │   ├── memory-sync-and-git.md                # 6. 记忆备份与归属：白名单脱敏同步与 Agent Git 署名
-        │   └── platform-adapters.md                  # 7. 跨平台适配：6 大 Agent 路径映射与可选 Hook 附录
+        │   ├── bootstrap-interview.md                # 1. 初建个人全局配置：逐题提问与模板
+        │   ├── project-onboarding.md                 # 2. 新项目启动：逐题聊需求 + 低成本找现成工具
+        │   ├── scope-and-compaction.md               # 3. 日常开发：防需求跑偏与 ≤60 行状态快照
+        │   ├── retro-funnel.md                       # 4. 复盘与维护：只记实测通用经验 + 定期清理冗余规则
+        │   ├── extension-security-audit.md           # 5. 安装前安检：第三方 Skill/MCP/Plugin 五步检查
+        │   ├── memory-sync-and-git.md                # 6. 记忆备份：白名单脱敏同步与 Agent Git 署名
+        │   └── platform-adapters.md                  # 7. 跨平台适配：6 大 Agent 路径映射与可选 Hook 说明
         ├── assets/
         │   └── templates/
-        │       ├── global-core.md                    # ≤70 行个人轻内核通用模板
-        │       ├── projects-index.md                 # 脱敏跨项目索引模板
+        │       ├── global-core.md                    # ≤70 行个人全局说明模板
+        │       ├── projects-index.md                 # 脱敏过往项目索引模板
         │       ├── standard-engineering/             # 标准工程骨架（AGENT_RULES.md + docs/*）
-        │       └── remote-ops-kb/                    # 渐进式远端运维知识库骨架
+        │       └── remote-ops-kb/                    # 远端运维知识库骨架
         └── scripts/
-            └── memory_sync_template.py               # 零外部依赖 Python 3 白名单同步、脱敏扫描与还原脚本
+            └── memory_sync_template.py               # 零依赖 Python 3 白名单同步、敏感词扫描与还原脚本
 ```
 
 ## 跨 Agent 安装指南
@@ -77,10 +77,10 @@ cp -r agent-co-evolution-skill/skills/agent-co-evolution ~/.gemini/config/skills
 
 ## 常用唤起指令示例
 
-- **从零建立个人记忆与规则体系**：「用 `agent-co-evolution` 逐题采访我，帮我建一套省 Token、安全的个人全局核心规则与项目索引。」
-- **新项目启动引导与寻宝**：「用 `agent-co-evolution` 启动这个新项目：先聊清目标与技术栈，再帮我搜集并安全审计可用的 Skill/MCP，最后建好目录。」
-- **阶段收尾复盘升格**：「执行 `agent-co-evolution` 的里程碑复盘，压缩更新 `docs/state.md`，并评估哪些实测经验值得升格到全局。」
-- **安装第三方扩展前安检**：「先用 `agent-co-evolution` 的五步安全审计检查 `<仓库地址>`，确认无风险再让我批准安装。」
+- **从零建一套个人规则和项目索引**：「用 `agent-co-evolution` 逐个问我问题，帮我建好省 Token、安全的个人全局说明和项目索引。」
+- **新项目启动引导与找现成工具**：「用 `agent-co-evolution` 启动这个新项目：先聊清目标与技术栈，再帮我搜集并安检可用的 Skill/MCP，最后建好目录。」
+- **阶段收尾复盘与提炼经验**：「执行 `agent-co-evolution` 的里程碑复盘，压缩更新 `docs/state.md`，并评估哪些实测经验值得写进全局。」
+- **安装第三方扩展前安检**：「先用 `agent-co-evolution` 的五步安全检查看下 `<仓库地址>`，确认无风险再让我批准安装。」
 
 ## 开源协议
 

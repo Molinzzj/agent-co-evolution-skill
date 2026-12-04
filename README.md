@@ -4,23 +4,23 @@
 
 An **agent-agnostic, token-economical, security-first Co-Evolution Skill** built for any AI coding assistant (**Antigravity, Claude Code, OpenAI Codex, Cursor, Gemini CLI, OpenCode**).
 
-Instead of stuffing monolithic rules into every prompt, this skill establishes a sustainable **human–agent co-evolution loop**: keep a tiny permanent personal core, onboard new projects via structured interviews and 3-tier capability discovery, guard scope and compact session state during work, promote only verified lessons through a 3-tier retrospective funnel, audit external extensions before installation, and back up sanitized memory to Git without polluting your personal Git identity.
+Instead of stuffing monolithic rules into every prompt, this skill sets up a practical **human–agent co-evolution workflow**: keep a tiny permanent personal config, onboard new projects via focused Q&A and 3-step capability lookup, keep scope focused and compact session state during work, promote only verified lessons after milestones, audit external extensions before installation, and back up sanitized rules/memory to Git without touching your personal Git identity.
 
-## Three North Stars
+## Three Core Principles
 
-1. **Economy (Token Discipline)** — Progressive disclosure (`SKILL.md` index + on-demand `references/*.md`), targeted searches over whole-file reads, and least-scope project installations.
-2. **Security (Zero Leakage & Supply-Chain Gate)** — Zero plaintext secrets, local-only `.sync-denylist.local`, and mandatory 5-step security audits before installing any third-party Skill, MCP server, or Plugin.
-3. **Quality (Verified Reusability)** — Only lessons proven through real execution and cross-project reuse are promoted to global memory, always with user diff approval.
+1. **Economy (Token Discipline)** — Progressive disclosure (`SKILL.md` index + on-demand `references/*.md`), targeted searches over whole-file reads, and project-local installations by default.
+2. **Security (Zero Leakage & Supply-Chain Check)** — Zero plaintext secrets, local-only `.sync-denylist.local`, and mandatory 5-step security checks before installing any third-party Skill, MCP server, or Plugin.
+3. **Quality (Verified Reusability)** — Only lessons proven through real execution and cross-project reuse are added to global rules, always with user diff approval.
 
-## Co-Evolution Lifecycle
+## Co-Evolution Workflow
 
 ```mermaid
 flowchart TD
-    Boot["1. Bootstrap Personal Core<br>(bootstrap-interview.md)"] --> Onboard["2. New Project Onboarding<br>(project-onboarding.md)"]
-    Onboard -->|"Scope & Compaction"| Work["3. Daily Engineering Loop<br>(scope-and-compaction.md)"]
-    Work -->|"External Tools Needed"| Audit["4. Extension Security Gate<br>(extension-security-audit.md)"]
+    Boot["1. Setup Global Config<br>(bootstrap-interview.md)"] --> Onboard["2. New Project Onboarding<br>(project-onboarding.md)"]
+    Onboard -->|"Scope Guard & Compaction"| Work["3. Daily Engineering Work<br>(scope-and-compaction.md)"]
+    Work -->|"External Tools Needed"| Audit["4. Extension Security Check<br>(extension-security-audit.md)"]
     Audit --> Work
-    Work -->|"Milestone / Wrap-up"| Retro["5. 3-Tier Retro & Evolution<br>(retro-funnel.md)"]
+    Work -->|"Milestone / Wrap-up"| Retro["5. 3-Step Retro & Cleanup<br>(retro-funnel.md)"]
     Retro -->|"Diff Approved"| Sync["6. Sanitized Sync & Agent Git<br>(memory-sync-and-git.md)"]
     Sync --> Boot
 ```
@@ -35,18 +35,18 @@ agent-co-evolution-skill/
 ├── .gitignore
 └── skills/
     └── agent-co-evolution/
-        ├── SKILL.md                                  # Master progressive-disclosure router
+        ├── SKILL.md                                  # Entry router (progressive disclosure)
         ├── references/
-        │   ├── bootstrap-interview.md                # 1. One-by-one personal core setup
-        │   ├── project-onboarding.md                 # 2. Project interview & 3-tier capability discovery
+        │   ├── bootstrap-interview.md                # 1. One-by-one personal config setup
+        │   ├── project-onboarding.md                 # 2. Project interview & 3-step capability lookup
         │   ├── scope-and-compaction.md               # 3. Scope guard & <=60-line state compaction
-        │   ├── retro-funnel.md                       # 4. 3-tier lesson promotion & anti-bloat audit
-        │   ├── extension-security-audit.md           # 5. Pre-install 5-step security audit gate
+        │   ├── retro-funnel.md                       # 4. 3-step lesson review & rule cleanup
+        │   ├── extension-security-audit.md           # 5. Pre-install 5-step security check
         │   ├── memory-sync-and-git.md                # 6. Allowlist sync, denylist scan & Agent Git attribution
         │   └── platform-adapters.md                  # 7. Path mapping for 6 major AI coding agents + hooks
         ├── assets/
         │   └── templates/
-        │       ├── global-core.md                    # <=70-line personal core starter
+        │       ├── global-core.md                    # <=70-line personal rules starter
         │       ├── projects-index.md                 # Sanitized cross-project index starter
         │       ├── standard-engineering/             # AGENT_RULES.md + docs/{spec,decisions,state}.md
         │       └── remote-ops-kb/                    # Progressive ops KB starter
@@ -77,7 +77,7 @@ cp -r agent-co-evolution-skill/skills/agent-co-evolution ~/.gemini/config/skills
 
 ## Example Prompts
 
-- **Build your personal core from scratch**: *"Use `agent-co-evolution` to interview me one question at a time and set up my personal agent core and memory system."*
+- **Set up your personal rules from scratch**: *"Use `agent-co-evolution` to ask me one question at a time and set up my global rules and project index."*
 - **Onboard a new project**: *"Initialize this new workspace with `agent-co-evolution`: align requirements, search useful MCP/skills, audit them, and scaffold the directory."*
 - **Wrap up a milestone**: *"Run a `retro` with `agent-co-evolution`, update `docs/state.md`, and propose only verified cross-project rules."*
 - **Audit a third-party skill/MCP**: *"Run the `agent-co-evolution` security audit before installing `<repo-url>`."*
