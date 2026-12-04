@@ -1,29 +1,35 @@
 ---
 name: agent-co-evolution
-description: >-
-  跨 Agent 通用的「人机共同成长」入口技能（Universal Co-Evolution Skill for any AI coding agent）。
-  当用户希望：建立省 Token 的个人全局说明与项目索引（bootstrap global config）、启动新项目并
-  逐题聊清需求与低成本查找可用工具（onboard new project / scaffold）、防止需求跑偏或压缩
-  会话状态（scope guard / context compaction）、做里程碑复盘与清理冗余规则（retro / evolve）、
-  安装第三方 Skill/MCP/Plugin 前做安全检查（security audit）、或将个人规则与经验脱敏白名单
-  同步到 GitHub（sanitized memory sync & Agent Git attribution）时激活。
+description: "Cross-agent human-agent co-evolution workflow. Use when bootstrapping a token-efficient global rules file and project index, onboarding a new project with Q&A and tool lookup, guarding scope or compacting session state, running milestone retros and rule cleanup, auditing third-party skills/MCPs/plugins before install, or backing up sanitized rules to Git with separate agent Git attribution. 适用于跨 Agent 建立个人全局说明、新项目启动引导、防需求跑偏与状态压缩、阶段复盘清理规则、第三方扩展安装前五步安全检查及白名单脱敏同步。"
+license: MIT
+compatibility: "Works with any Agent Skills-compatible coding agent (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, OpenCode). Optional sync script requires Python 3.10+ and Git."
+metadata:
+  author: Molinzzj
+  version: "1.1.0"
 ---
 
-# 人机共同成长入口技能 (`agent-co-evolution`)
+# 人机共同成长技能 (`agent-co-evolution`)
 
-本技能帮助用户和任意 AI 编程助手（Antigravity、Claude Code、Codex、Cursor、Gemini CLI、OpenCode 等）建立一套**沟通顺畅、省 Token、安全可控且可跨项目复用**的工作流。
+帮用户和任意 AI 编程助手（Antigravity、Claude Code、Codex、Cursor、Gemini CLI、OpenCode 等）建立一套**说人话、省 Token、安全防泄露、经验可跨项目复用**的日常工程工作流。
 
-## 一、 三个核心原则
+## 适用场景（何时触发）
 
-1. **省 Token**：按需加载文档，常驻全局文件控制在 `≤ 70` 行；查代码先局部搜索再按行分段读，别把大文件或长日志全塞进上下文；项目专属规则/Skill 默认只装在 `<project>` 目录里。
-2. **安全防泄露**：文档、对话和 Git 里严禁写明文密码、API Key、Token、私钥、真实个人域名、内网/VPN IP 或保密业务参数；
-   - **第三方扩展安装前必查**：装或更新任何外部 Skill、MCP Server、Plugin 或 Hook 前，必须先过五步安全检查并等用户明确批准。
-3. **经验可复用**：接口、器件参数、路径和验证结果必须以实际读到或跑出来为准，严禁靠猜，拿不准标 `[待确认]`；
-   - 只有**实测有效且跨项目用得上**的经验才允许写进全局规则，改全局文件前必须先给用户看摘要或 diff 确认。
+- 第一次建立极简个人全局规则（`≤ 70` 行）、协作习惯和过往项目索引；
+- 在空仓库或新项目启动时，逐题聊清需求、低成本查找工具并按最小作用域建好目录；
+- 开发中出现需求跑偏或方案二选一时控范围，或在阶段收尾把状态压缩到 `≤ 60` 行；
+- 里程碑结束时做复盘，只把实测有效且通用的经验写进全局，或清理冗余老规则；
+- 安装或更新任何第三方 Skill、MCP Server、Plugin、Hook 前做五步安全检查；
+- 把个人规则和技能用白名单脱敏同步到 Git，同时用独立 Agent 署名提交，不改用户本机全局 `git config`。
 
-## 二、 按需读取表（每次只读命中的篇目）
+## 核心原则
 
-> **省 Token 要求**：每次任务**只按需读下面命中的 1~2 篇 `references/*.md`**，别一次性把全部文档都读进上下文。
+1. **省 Token**：按需加载文档；查代码先局部搜索再按行分段读，别整篇读大文件或塞入长日志；项目专属规则与工具默认只装在 `<project>` 目录里。
+2. **安全防泄露**：文档、对话和 Git 里绝不写明文密码、API Key、Token、私钥、真实个人域名、内网/VPN IP 或保密参数；第三方扩展必须先过五步安全检查并等用户批准再装。
+3. **实事求是与可复用**：接口、器件参数、路径和验证结果以实际读到或跑出来为准，拿不准标 `[待确认]`；改任何全局规则前必先展示摘要或 diff 经用户确认。
+
+## 执行步骤与按需文档
+
+每次任务开始时，先确认用户当前处于下面哪个场景，**只按需读取命中的 1~2 篇 `references/*.md`**（严禁一次性全量读取）：
 
 | 当前场景 / 用户意图 | 按需读取模块 | 关联模板 / 脚本 |
 | :--- | :--- | :--- |
@@ -34,3 +40,9 @@ description: >-
 | 安装或更新任何第三方 Skill / MCP / Plugin / Hook 前 | [references/extension-security-audit.md](references/extension-security-audit.md) | — |
 | 个人规则白名单脱敏同步到 Git、换机还原与 Git 署名 | [references/memory-sync-and-git.md](references/memory-sync-and-git.md) | [memory_sync_template.py](scripts/memory_sync_template.py) |
 | 适配不同 AI Agent 路径与可选生命周期 Hooks 说明 | [references/platform-adapters.md](references/platform-adapters.md) | — |
+
+## 脚本与验收
+
+- **备份与安全扫描**：可用零依赖脚本 `python scripts/memory_sync_template.py init-config --dir <repo>` 初始化配置，每次推送前必须运行 `python scripts/memory_sync_template.py scan` 并确认退出码为 `0`（零敏感命中）。
+- **文档与状态验收**：全局说明文件保持 `≤ 70` 行，阶段快照 `docs/state.md` 保持 `≤ 60` 行并附可核查文件路径或命令退出码；改全局文件前先展示摘要/diff 经用户批准。
+- **交付汇报格式**：按「已实测通过 / 未验证项 / 风险与待确认」如实汇报。

@@ -33,9 +33,12 @@ agent-co-evolution-skill/
 ├── README_CN.md
 ├── LICENSE
 ├── .gitignore
+├── .claude-plugin/
+│   ├── marketplace.json                              # Claude Code plugin marketplace catalog
+│   └── plugin.json                                   # Claude Code plugin manifest
 └── skills/
     └── agent-co-evolution/
-        ├── SKILL.md                                  # Entry router (progressive disclosure)
+        ├── SKILL.md                                  # Entry router (agentskills.io compliant)
         ├── references/
         │   ├── bootstrap-interview.md                # 1. One-by-one personal config setup
         │   ├── project-onboarding.md                 # 2. Project interview & 3-step capability lookup
@@ -49,12 +52,27 @@ agent-co-evolution-skill/
         │       ├── global-core.md                    # <=70-line personal rules starter
         │       ├── projects-index.md                 # Sanitized cross-project index starter
         │       ├── standard-engineering/             # AGENT_RULES.md + docs/{spec,decisions,state}.md
-        │       └── remote-ops-kb/                    # Progressive ops KB starter
+        │       └── remote-ops-kb/                    # Progressive ops KB starter (uses SKILL.md.tmpl)
         └── scripts/
             └── memory_sync_template.py               # Zero-dependency allowlist sync, secret scan & restore
 ```
 
 ## Installation Across Agents
+
+### One-Command Install (Agent Skills CLI — `npx skills`)
+
+```bash
+npx skills add Molinzzj/agent-co-evolution-skill
+```
+
+### Claude Code Plugin Marketplace
+
+```bash
+/plugin marketplace add Molinzzj/agent-co-evolution-skill
+/plugin install agent-co-evolution@agent-co-evolution-skill
+```
+
+### Manual Copy Across Agents
 
 Copy or symlink `skills/agent-co-evolution/` into your agent's global or project skills folder (see [Platform Adapters](skills/agent-co-evolution/references/platform-adapters.md) for full details):
 
@@ -67,7 +85,7 @@ Copy or symlink `skills/agent-co-evolution/` into your agent's global or project
 | **Gemini CLI** | `~/.gemini/skills/agent-co-evolution/` | `<repo>/.gemini/skills/agent-co-evolution/` | `/agent-co-evolution` |
 | **OpenCode** | `~/.config/opencode/skills/agent-co-evolution/` | `<repo>/.opencode/skills/agent-co-evolution/` | Auto / Skill tool |
 
-### Quick Install Example (Antigravity / Codex Project-Local)
+### Manual Clone Example (Antigravity Global)
 
 ```bash
 git clone https://github.com/Molinzzj/agent-co-evolution-skill.git

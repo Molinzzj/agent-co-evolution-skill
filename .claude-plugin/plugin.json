@@ -1,0 +1,19 @@
+{
+  "name": "agent-co-evolution",
+  "description": "Cross-agent human-agent co-evolution workflow: token-efficient global rules, new project onboarding, scope guard, state compaction, milestone retros, pre-install security checks, and sanitized Git backup.",
+  "version": "1.1.0",
+  "author": {
+    "name": "Molinzzj"
+  },
+  "homepage": "https://github.com/Molinzzj/agent-co-evolution-skill",
+  "repository": "https://github.com/Molinzzj/agent-co-evolution-skill",
+  "license": "MIT",
+  "keywords": [
+    "agent-skills",
+    "co-evolution",
+    "workflow",
+    "context-compaction",
+    "security-audit",
+    "memory-sync"
+  ]
+}

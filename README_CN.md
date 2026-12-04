@@ -33,9 +33,12 @@ agent-co-evolution-skill/
 ├── README_CN.md                                      # 简体中文说明（本文）
 ├── LICENSE                                           # MIT 开源协议
 ├── .gitignore
+├── .claude-plugin/
+│   ├── marketplace.json                              # Claude Code 插件市场索引
+│   └── plugin.json                                   # Claude Code 插件元数据清单
 └── skills/
     └── agent-co-evolution/
-        ├── SKILL.md                                  # 入口索引（只占 1 条描述位，按场景跳读）
+        ├── SKILL.md                                  # 入口技能（符合 agentskills.io 规范）
         ├── references/
         │   ├── bootstrap-interview.md                # 1. 初建个人全局配置：逐题提问与模板
         │   ├── project-onboarding.md                 # 2. 新项目启动：逐题聊需求 + 低成本找现成工具
@@ -49,12 +52,27 @@ agent-co-evolution-skill/
         │       ├── global-core.md                    # ≤70 行个人全局说明模板
         │       ├── projects-index.md                 # 脱敏过往项目索引模板
         │       ├── standard-engineering/             # 标准工程骨架（AGENT_RULES.md + docs/*）
-        │       └── remote-ops-kb/                    # 远端运维知识库骨架
+        │       └── remote-ops-kb/                    # 远端运维知识库骨架（含 SKILL.md.tmpl）
         └── scripts/
             └── memory_sync_template.py               # 零依赖 Python 3 白名单同步、敏感词扫描与还原脚本
 ```
 
 ## 跨 Agent 安装指南
+
+### 一键标准安装（推荐，兼容支持 Agent Skills 的客户端）
+
+```bash
+npx skills add Molinzzj/agent-co-evolution-skill
+```
+
+### Claude Code 插件市场安装
+
+```bash
+/plugin marketplace add Molinzzj/agent-co-evolution-skill
+/plugin install agent-co-evolution@agent-co-evolution-skill
+```
+
+### 手动复制安装
 
 将 `skills/agent-co-evolution/` 复制到你使用的 Agent 全局或项目技能目录即可生效（详细路径与可选 Hook 见 [跨平台适配指南](skills/agent-co-evolution/references/platform-adapters.md)）：
 
@@ -67,7 +85,7 @@ agent-co-evolution-skill/
 | **Gemini CLI** | `~/.gemini/skills/agent-co-evolution/` | `<repo>/.gemini/skills/agent-co-evolution/` | `/agent-co-evolution` |
 | **OpenCode** | `~/.config/opencode/skills/agent-co-evolution/` | `<repo>/.opencode/skills/agent-co-evolution/` | 自动匹配 / Skill 工具 |
 
-### 快速安装示例（以 Antigravity 全局为例）
+### 手动克隆示例（以 Antigravity 全局为例）
 
 ```bash
 git clone https://github.com/Molinzzj/agent-co-evolution-skill.git

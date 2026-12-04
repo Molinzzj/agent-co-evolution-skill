@@ -29,5 +29,5 @@
 
 ## 阶段四：最小作用域一键建好目录
 1. **默认装进项目本地，别污染全局**：项目专属规则、Skills 与 MCP 配置默认放进当前项目目录（如 `.agents/` 或 `.claude/`，别的项目 **0 Token 消耗**）；只有多个项目都能用得上的大型领域工具库，才打包成默认关闭的全局包。
-2. 按项目类型套用 [standard-engineering](../assets/templates/standard-engineering/AGENT_RULES.md) 或 [remote-ops-kb](../assets/templates/remote-ops-kb/AGENT_RULES.md) 模板。
+2. 按项目类型套用 [standard-engineering](../assets/templates/standard-engineering/AGENT_RULES.md) 或 [remote-ops-kb](../assets/templates/remote-ops-kb/AGENT_RULES.md) 模板（若套用 `remote-ops-kb`，记得将 `skills/ops-guide/SKILL.md.tmpl` 重命名为 `SKILL.md`）。
 3. 在用户的 `projects-index.md` 里追加一条**严格脱敏**的项目索引记录。
