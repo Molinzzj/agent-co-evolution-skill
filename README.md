@@ -46,7 +46,8 @@ agent-co-evolution-skill/
         │   ├── retro-funnel.md                       # 4. 3-step lesson review & rule cleanup
         │   ├── extension-security-audit.md           # 5. Pre-install 5-step security check
         │   ├── memory-sync-and-git.md                # 6. Allowlist sync, denylist scan & Agent Git attribution
-        │   └── platform-adapters.md                  # 7. Path mapping for 6 major AI coding agents + hooks
+        │   ├── platform-adapters.md                  # 7. Path mapping for 6 major AI coding agents + hooks
+        │   └── skill-blind-review.md                 # 8. Single-skill authoring & context-isolated blind review
         ├── assets/
         │   └── templates/
         │       ├── global-core.md                    # <=70-line personal rules starter
@@ -98,6 +99,7 @@ cp -r agent-co-evolution-skill/skills/agent-co-evolution ~/.gemini/config/skills
 - **Set up your personal rules from scratch**: *"Use `agent-co-evolution` to ask me one question at a time and set up my global rules and project index."*
 - **Onboard a new project**: *"Initialize this new workspace with `agent-co-evolution`: align requirements, search useful MCP/skills, audit them, and scaffold the directory."*
 - **Wrap up a milestone**: *"Run a `retro` with `agent-co-evolution`, update `docs/state.md`, and propose only verified cross-project rules."*
+- **Blind-review a skill**: *"Use `agent-co-evolution` to run a context-isolated blind review on `<skill-path>` against the 4-dimension checklist."*
 - **Audit a third-party skill/MCP**: *"Run the `agent-co-evolution` security audit before installing `<repo-url>`."*
 
 ## License

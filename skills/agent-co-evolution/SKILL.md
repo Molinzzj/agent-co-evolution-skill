@@ -1,11 +1,11 @@
 ---
 name: agent-co-evolution
-description: "Cross-agent human-agent co-evolution workflow. Use when bootstrapping a token-efficient global rules file and project index, onboarding a new project with Q&A and tool lookup, guarding scope or compacting session state, running milestone retros and rule cleanup, auditing third-party skills/MCPs/plugins before install, or backing up sanitized rules to Git with separate agent Git attribution. 适用于跨 Agent 建立个人全局说明、新项目启动引导、防需求跑偏与状态压缩、阶段复盘清理规则、第三方扩展安装前五步安全检查及白名单脱敏同步。"
+description: "Cross-agent human-agent co-evolution workflow. Use when bootstrapping a token-efficient global rules file and project index, onboarding a new project with Q&A and tool lookup, guarding scope or compacting session state, running milestone retros and rule cleanup, authoring or blind-reviewing single skills, auditing third-party skills/MCPs/plugins before install, or backing up sanitized rules to Git with separate agent Git attribution. 适用于跨 Agent 建立个人全局说明、新项目启动引导、防需求跑偏与状态压缩、阶段复盘清理规则、编写与独立盲审单个 Skill、第三方扩展五步安全检查及白名单脱敏同步。"
 license: MIT
 compatibility: "Works with any Agent Skills-compatible coding agent (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, OpenCode). Optional sync script requires Python 3.10+ and Git."
 metadata:
   author: Molinzzj
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # 人机共同成长技能 (`agent-co-evolution`)
@@ -18,6 +18,7 @@ metadata:
 - 在空仓库或新项目启动时，逐题聊清需求、低成本查找工具并按最小作用域建好目录；
 - 开发中出现需求跑偏或方案二选一时控范围，或在阶段收尾把状态压缩到 `≤ 60` 行；
 - 里程碑结束时做复盘，只把实测有效且通用的经验写进全局，或清理冗余老规则；
+- 新写、改造或用上下文隔离方式盲审单个 Skill 的质量与触发词边界；
 - 安装或更新任何第三方 Skill、MCP Server、Plugin、Hook 前做五步安全检查；
 - 把个人规则和技能用白名单脱敏同步到 Git，同时用独立 Agent 署名提交，不改用户本机全局 `git config`。
 
@@ -37,6 +38,7 @@ metadata:
 | 新建项目引导、逐题聊清需求与低成本找现成工具 | [references/project-onboarding.md](references/project-onboarding.md) | [standard-engineering/](assets/templates/standard-engineering/AGENT_RULES.md)、[remote-ops-kb/](assets/templates/remote-ops-kb/AGENT_RULES.md) |
 | 开发中需求跑偏防发散（Scope Guard）与状态快照压缩 | [references/scope-and-compaction.md](references/scope-and-compaction.md) | [docs/state.md](assets/templates/standard-engineering/docs/state.md) |
 | 里程碑复盘、提炼跨项目通用经验与定期清理冗余规则 | [references/retro-funnel.md](references/retro-funnel.md) | [projects-index.md](assets/templates/projects-index.md) |
+| 新写、改造或独立盲审单个 Skill 的结构、密度与边界 | [references/skill-blind-review.md](references/skill-blind-review.md) | — |
 | 安装或更新任何第三方 Skill / MCP / Plugin / Hook 前 | [references/extension-security-audit.md](references/extension-security-audit.md) | — |
 | 个人规则白名单脱敏同步到 Git、换机还原与 Git 署名 | [references/memory-sync-and-git.md](references/memory-sync-and-git.md) | [memory_sync_template.py](scripts/memory_sync_template.py) |
 | 适配不同 AI Agent 路径与可选生命周期 Hooks 说明 | [references/platform-adapters.md](references/platform-adapters.md) | — |

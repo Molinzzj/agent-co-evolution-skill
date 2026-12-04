@@ -46,7 +46,8 @@ agent-co-evolution-skill/
         │   ├── retro-funnel.md                       # 4. 复盘与维护：只记实测通用经验 + 定期清理冗余规则
         │   ├── extension-security-audit.md           # 5. 安装前安检：第三方 Skill/MCP/Plugin 五步检查
         │   ├── memory-sync-and-git.md                # 6. 记忆备份：白名单脱敏同步与 Agent Git 署名
-        │   └── platform-adapters.md                  # 7. 跨平台适配：6 大 Agent 路径映射与可选 Hook 说明
+        │   ├── platform-adapters.md                  # 7. 跨平台适配：6 大 Agent 路径映射与可选 Hook 说明
+        │   └── skill-blind-review.md                 # 8. 单 Skill 编写、瘦身与上下文隔离独立盲审
         ├── assets/
         │   └── templates/
         │       ├── global-core.md                    # ≤70 行个人全局说明模板
@@ -98,6 +99,7 @@ cp -r agent-co-evolution-skill/skills/agent-co-evolution ~/.gemini/config/skills
 - **从零建一套个人规则和项目索引**：「用 `agent-co-evolution` 逐个问我问题，帮我建好省 Token、安全的个人全局说明和项目索引。」
 - **新项目启动引导与找现成工具**：「用 `agent-co-evolution` 启动这个新项目：先聊清目标与技术栈，再帮我搜集并安检可用的 Skill/MCP，最后建好目录。」
 - **阶段收尾复盘与提炼经验**：「执行 `agent-co-evolution` 的里程碑复盘，压缩更新 `docs/state.md`，并评估哪些实测经验值得写进全局。」
+- **编写或盲审单个 Skill**：「按 `agent-co-evolution` 的四维度清单和盲审流程，帮我检查并精简 `<skill-path>`。」
 - **安装第三方扩展前安检**：「先用 `agent-co-evolution` 的五步安全检查看下 `<仓库地址>`，确认无风险再让我批准安装。」
 
 ## 开源协议
