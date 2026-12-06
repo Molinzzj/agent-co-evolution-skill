@@ -2,9 +2,9 @@
 
 # Agent Co-Evolution Skill (`agent-co-evolution`)
 
-一套**跨 Agent 通用、极致省 Token、安全防泄露优先的「人机共同成长」Skill**，适用于 **Antigravity、Claude Code、OpenAI Codex、Cursor、Gemini CLI、OpenCode** 等所有支持开放 Skills 规范的 AI 编程助手。
+一套**跨 Agent 通用、极致省 Token、安全防泄露优先的「人机共同成长」Skill**，适用于 **Antigravity、Claude Code、OpenAI Codex、Cursor、Gemini CLI、OpenCode、WorkBuddy** 等所有支持开放 Skills 规范的 AI 编程助手。
 
-与其把几百行杂乱规则一次性塞进全局上下文，这个 Skill 提供了一套好维护、低消耗的日常工程习惯：平时只常驻极简的个人全局说明 → 新项目逐题聊清需求再低成本查找可用工具并建好目录 → 开发时控范围、用项目本地 `project-memory/` 按模块维护最新状态与 ≤40 行快照 → 项目做完只把实测有效、能跨项目复用的经验写进全局 → 装第三方扩展前先跑五步安全检查 → 用白名单脱敏同步到 Git，且提交署名用独立 Agent 身份、不碰用户本机全局 Git 配置。
+与其把几百行杂乱规则一次性塞进全局上下文，这个 Skill 提供了一套好维护、低消耗的日常工程习惯：平时只常驻极简的个人全局说明 → 新项目逐题聊清需求再低成本查找可用工具并建好目录 → 开发时控范围、用项目本地 `project-memory/` 维护模块状态与 ≤40 行快照（轻量单宿主项目可直接用宿主原生记忆） → 项目做完只把实测有效、能跨项目复用的经验写进全局 → 装第三方扩展前先跑五步安全检查 → 用白名单脱敏同步到 Git，且提交署名用独立 Agent 身份、不碰用户本机全局 Git 配置。
 
 ## 三个核心原则
 
@@ -48,7 +48,7 @@ agent-co-evolution-skill/
         │   ├── retro-funnel.md                       # 复盘与维护：只记实测通用经验 + 定期清理冗余规则
         │   ├── extension-security-audit.md           # 安装前安检：第三方 Skill/MCP/Plugin/Hook 五步检查
         │   ├── memory-sync-and-git.md                # 记忆备份：白名单脱敏同步与 Agent Git 署名
-        │   ├── platform-adapters.md                  # 跨平台适配：6 大 Agent 路径映射与可选 Hook 说明
+        │   ├── platform-adapters.md                  # 跨平台适配：7 大 Agent 路径映射、记忆落点选型与 Hooks 说明
         │   └── skill-blind-review.md                 # 单 Skill 编写、瘦身与上下文隔离独立盲审
         ├── assets/
         │   └── templates/
@@ -69,11 +69,16 @@ agent-co-evolution-skill/
 npx skills add Molinzzj/agent-co-evolution-skill
 ```
 
-### Claude Code 插件市场安装
+### Claude Code / WorkBuddy Code CLI 插件市场安装
 
 ```bash
+# Claude Code
 /plugin marketplace add Molinzzj/agent-co-evolution-skill
 /plugin install agent-co-evolution@agent-co-evolution-skill
+
+# WorkBuddy Code CLI（兼容 .claude-plugin/plugin.json 规范）
+codebuddy plugin marketplace add Molinzzj/agent-co-evolution-skill
+codebuddy plugin install agent-co-evolution@agent-co-evolution-skill
 ```
 
 ### 手动复制安装
@@ -88,6 +93,7 @@ npx skills add Molinzzj/agent-co-evolution-skill
 | **Cursor** | `~/.cursor/skills/agent-co-evolution/` | `<repo>/.cursor/skills/agent-co-evolution/` | `/agent-co-evolution` |
 | **Gemini CLI** | `~/.gemini/skills/agent-co-evolution/` | `<repo>/.gemini/skills/agent-co-evolution/` | `/agent-co-evolution` |
 | **OpenCode** | `~/.config/opencode/skills/agent-co-evolution/` | `<repo>/.opencode/skills/agent-co-evolution/` | 自动匹配 / Skill 工具 |
+| **WorkBuddy (Desktop / CLI)** | Desktop：`~/.workbuddy/skills/agent-co-evolution/`<br>CLI：`~/.codebuddy/skills/agent-co-evolution/` | Desktop：`<repo>/.workbuddy/skills/agent-co-evolution/`<br>CLI：`<repo>/.codebuddy/skills/agent-co-evolution/` | 自动匹配 / `/agent-co-evolution` |
 
 ### 手动克隆示例（以 Antigravity 全局为例）
 

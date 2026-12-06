@@ -12,8 +12,8 @@
 - 开发或排障中发现“顺手可以重构或新增”的非计划事项时。
 
 ### 执行步骤
-1. **需求/AC 映射校验**：核对新想法能否直接映射到 `docs/spec.md` 中既定的 `AC-n` 验收标准。
-2. **范围外入 Backlog**：若无法映射或明确超出当前阶段范围，将其按 `- [YYYY-MM-DD] <需求描述>（暂缓原因）` 追加至 `docs/spec.md` 的 `## Backlog` 节（无该文件则在回复中单列建议后搁置），**立即停止擅自实现**。
+1. **需求/AC 映射校验**：核对新想法能否直接映射到 `docs/spec.md` 中既定的 `AC-n` 验收标准（无 `docs/` 时核对项目记忆快照中的目标与范围小节）。
+2. **范围外入 Backlog**：若无法映射或明确超出当前阶段范围，将其按 `- [YYYY-MM-DD] <需求描述>（暂缓原因）` 追加至 `docs/spec.md` 的 `## Backlog` 节（无 `docs/` 时记入项目记忆快照的 Backlog 小节，无任何文件则在回复中单列建议后搁置），**立即停止擅自实现**。
 3. **方案收敛对比（≤ 3 方案）**：若属于当前范围但存在技术分歧，输出最多 3 个方案的对比表，并用 `★推荐` 标出推荐项：
 
 | 方案 | 改动范围(文件) | 代价(工作量、依赖) | 风险 | 结论 |
@@ -38,7 +38,7 @@
 
 ### 模式一：老项目首次建档
 当项目不存在 `<project-skills-dir>/project-memory/` 且无同类本地记忆 Skill 时执行：
-1. **低消耗扫描**：只看顶层目录、主要入口与现有项目规则 / `docs/`（严禁整仓通读源码）。
+1. **低消耗扫描与选型**：只看顶层目录、主要入口与现有项目规则 / `docs/`（严禁整仓通读源码）。若为单宿主轻量项目且宿主已提供工作区原生记忆，可按 [platform-adapters.md](platform-adapters.md) 直接在原生位置建档，跳过下面第 2 步。
 2. **确认模块拆分**：列出拟建的模块列表与职责，经用户确认后再落盘：
    - 套用 [SKILL.md.tmpl](../assets/templates/standard-engineering/skills/project-memory/SKILL.md.tmpl) 创建 `<project-skills-dir>/project-memory/SKILL.md` 与首批 `references/<module>.md`；
    - 将 `<project-skills-dir>/project-memory/` 追加到项目 `.gitignore`（仅本机留存，不随代码提交）；
@@ -50,5 +50,6 @@
 3. **刷新入口快照与决策**：
    - 覆写 `SKILL.md` 顶部「当前状态快照（**≤ 40 行**）」并同步下方「模块索引表」，每条已完成附证据路径，阻塞项写明需要谁或什么输入才能解除；
    - 把关键技术取舍按 ADR 格式追加写入 `docs/decisions.md`（如有），快照里只保留 `ADR-xxx` 编号和一句话结论；
-   - 若老项目仍沿用旧版 `docs/state.md` 且暂不迁移，兼容按 **≤ 60 行** 覆写 `docs/state.md`。
+   - 若老项目仍沿用旧版 `docs/state.md` 且暂不迁移，兼容按 **≤ 60 行** 覆写 `docs/state.md`；
+   - 若项目走宿主原生记忆（如 WorkBuddy Desktop 的 `<repo>/.workbuddy/memory/MEMORY.md` 保持顶部快照 **≤ 3000 字符** + 同日 `YYYY-MM-DD.md` 只追加不覆写，或 Claude Code / WorkBuddy CLI 的内置 Auto Memory），直接刷新对应原生位置，不做双份正文。
 4. **守住零明文红线**：绝不写入密码、Token、API Key、私钥、真实个人域名、内网/VPN IP 或保密参数，只记 `.env` 路径和变量名。

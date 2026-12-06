@@ -10,7 +10,7 @@
 1. **项目目标与产出形式**：核心解决什么问题、最后交付什么（CLI / Web / 固件 / 库 / 运维知识库）？
 2. **技术栈与环境隔离**：语言、虚拟环境（Conda / venv / Docker / Node）与目标运行平台？
 3. **安全与保密边界**：是否涉及工作 NDA、硬件保密参数或敏感凭据？（决定是否启用严格防猜测与脱敏隔离）
-4. **文档复杂度档位**：轻量工具（单规则文件）还是标准工程（规则 + `<project-skills-dir>/project-memory/` + `docs/{spec,decisions}.md` + 自检脚本）？
+4. **文档复杂度档位**：轻量工具（单规则文件或直接用宿主原生记忆）还是标准工程（规则 + `<project-skills-dir>/project-memory/` + `docs/{spec,decisions}.md` + 自检脚本）？（选型参考见 [platform-adapters.md](platform-adapters.md)）
 
 ## 阶段二：低成本找现成工具（三步过滤，不撑爆主上下文）
 
@@ -28,8 +28,8 @@
 2. **先选再细查（省 Token 又安全）**：**只针对用户明确勾选的第三方/社区扩展**，再去读它的源码/清单并按 [extension-security-audit.md](extension-security-audit.md) 跑五步安全检查；没拿到用户最终批准绝不安装。
 
 ## 阶段四：最小作用域一键建好目录
-1. **默认装进项目本地，别污染全局**：项目专属规则、Skills 与 MCP 配置默认放进当前项目目录（如 `.agents/` 或 `.claude/`，别的项目 **0 Token 消耗**）；只有多个项目都能用得上的大型领域工具库，才打包成默认关闭的全局包。
+1. **默认装进项目本地，别污染全局**：项目专属规则、Skills 与 MCP 配置默认放进当前项目目录（如 `.agents/`、`.claude/`、`.workbuddy/` 或 `.codebuddy/`，别的项目 **0 Token 消耗**）；只有多个项目都能用得上的大型领域工具库，才打包成默认关闭的全局包。
 2. 按项目类型套用 [standard-engineering](../assets/templates/standard-engineering/AGENT_RULES.md) 或 [remote-ops-kb](../assets/templates/remote-ops-kb/AGENT_RULES.md) 模板（`<project-skills-dir>` 对应路径见 [platform-adapters.md](platform-adapters.md)）：
-   - 若套用 `standard-engineering`，将 `skills/project-memory/SKILL.md.tmpl` 复制为 `<project-skills-dir>/project-memory/SKILL.md`，将 `references/_template.md` 保持原名复制并按实际模块复制为 `references/<module>.md`（同步更新索引表链接），再把 [gitignore.template](../assets/templates/standard-engineering/gitignore.template) 合并进目标项目 `.gitignore`（确保 `project-memory/` 默认仅本机留存）；
+   - 若套用 `standard-engineering`，将 `skills/project-memory/SKILL.md.tmpl` 复制为 `<project-skills-dir>/project-memory/SKILL.md`，将 `references/_template.md` 保持原名复制并按实际模块复制为 `references/<module>.md`（同步更新索引表链接），再把 [gitignore.template](../assets/templates/standard-engineering/gitignore.template) 合并进目标项目 `.gitignore`（确保 `project-memory/` 及仅本机留存的宿主原生工作区记忆默认不上库）；若为单宿主轻量项目且决定直接用宿主原生记忆，可跳过 `project-memory/` 模板、仅合并 `.gitignore`；
    - 若套用 `remote-ops-kb`，同样将 `skills/ops-guide/SKILL.md.tmpl` 复制为 `<project-skills-dir>/ops-guide/SKILL.md`，并复制 `references/_template.md` 按实际服务建档（同步更新索引表链接）。
 3. 在用户的 `projects-index.md` 里追加一条**严格脱敏**的项目索引记录。

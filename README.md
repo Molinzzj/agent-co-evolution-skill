@@ -2,9 +2,9 @@
 
 # Agent Co-Evolution Skill (`agent-co-evolution`)
 
-An **agent-agnostic, token-economical, security-first Co-Evolution Skill** built for any AI coding assistant (**Antigravity, Claude Code, OpenAI Codex, Cursor, Gemini CLI, OpenCode**).
+An **agent-agnostic, token-economical, security-first Co-Evolution Skill** built for any AI coding assistant (**Antigravity, Claude Code, OpenAI Codex, Cursor, Gemini CLI, OpenCode, WorkBuddy**).
 
-Instead of stuffing monolithic rules into every prompt, this skill sets up a practical **human–agent co-evolution workflow**: keep a tiny permanent personal config, onboard new projects via focused Q&A and 3-step capability lookup, keep scope focused and maintain modular local `project-memory/` snapshots, promote only verified lessons after milestones, audit external extensions before installation, and back up sanitized rules/memory to Git without touching your personal Git identity.
+Instead of stuffing monolithic rules into every prompt, this skill sets up a practical **human–agent co-evolution workflow**: keep a tiny permanent personal config, onboard new projects via focused Q&A and 3-step capability lookup, keep scope focused and maintain modular local `project-memory/` snapshots (or reuse host-native memory for lightweight single-agent projects), promote only verified lessons after milestones, audit external extensions before installation, and back up sanitized rules/memory to Git without touching your personal Git identity.
 
 ## Three Core Principles
 
@@ -48,7 +48,7 @@ agent-co-evolution-skill/
         │   ├── retro-funnel.md                       # 3-step lesson review & rule cleanup
         │   ├── extension-security-audit.md           # Pre-install 5-step security check
         │   ├── memory-sync-and-git.md                # Allowlist sync, denylist scan & Agent Git attribution
-        │   ├── platform-adapters.md                  # Path mapping for 6 major AI coding agents + hooks
+        │   ├── platform-adapters.md                  # Path mapping for 7 major AI coding agents, memory placement & hooks
         │   └── skill-blind-review.md                 # Single-skill authoring & context-isolated blind review
         ├── assets/
         │   └── templates/
@@ -69,11 +69,16 @@ agent-co-evolution-skill/
 npx skills add Molinzzj/agent-co-evolution-skill
 ```
 
-### Claude Code Plugin Marketplace
+### Claude Code / WorkBuddy Code CLI Plugin Marketplace
 
 ```bash
+# Claude Code
 /plugin marketplace add Molinzzj/agent-co-evolution-skill
 /plugin install agent-co-evolution@agent-co-evolution-skill
+
+# WorkBuddy Code CLI (compatible with .claude-plugin/plugin.json)
+codebuddy plugin marketplace add Molinzzj/agent-co-evolution-skill
+codebuddy plugin install agent-co-evolution@agent-co-evolution-skill
 ```
 
 > **Note**: References and starter templates under `skills/agent-co-evolution/` are written in Simplified Chinese; modern coding agents apply them natively regardless of your project language.
@@ -90,6 +95,7 @@ Copy or symlink `skills/agent-co-evolution/` into your agent's global or project
 | **Cursor** | `~/.cursor/skills/agent-co-evolution/` | `<repo>/.cursor/skills/agent-co-evolution/` | `/agent-co-evolution` |
 | **Gemini CLI** | `~/.gemini/skills/agent-co-evolution/` | `<repo>/.gemini/skills/agent-co-evolution/` | `/agent-co-evolution` |
 | **OpenCode** | `~/.config/opencode/skills/agent-co-evolution/` | `<repo>/.opencode/skills/agent-co-evolution/` | Auto / Skill tool |
+| **WorkBuddy (Desktop / CLI)** | Desktop: `~/.workbuddy/skills/agent-co-evolution/`<br>CLI: `~/.codebuddy/skills/agent-co-evolution/` | Desktop: `<repo>/.workbuddy/skills/agent-co-evolution/`<br>CLI: `<repo>/.codebuddy/skills/agent-co-evolution/` | Auto / `/agent-co-evolution` |
 
 ### Manual Clone Example (Antigravity Global)
 

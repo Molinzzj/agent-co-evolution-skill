@@ -2,21 +2,21 @@
 name: agent-co-evolution
 description: "Cross-agent human-agent co-evolution workflow. Use when bootstrapping a token-efficient global rules file and project index, onboarding a new project with Q&A and tool lookup, guarding scope or compacting session state, running milestone retros and rule cleanup, authoring or blind-reviewing single skills, auditing third-party skills/MCPs/plugins before install, or backing up sanitized rules to Git with separate agent Git attribution. 适用于跨 Agent 建立个人全局说明、新项目启动引导、防需求跑偏与状态压缩、阶段复盘清理规则、编写与独立盲审单个 Skill、第三方扩展五步安全检查及白名单脱敏同步。"
 license: MIT
-compatibility: "Works with any Agent Skills-compatible coding agent (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, OpenCode). Optional sync script requires Python 3.10+ and Git."
+compatibility: "Works with any Agent Skills-compatible coding agent (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, OpenCode, WorkBuddy). Optional sync script requires Python 3.10+ and Git."
 metadata:
   author: Molinzzj
-  version: "1.4.0"
+  version: "1.4.1"
 ---
 
 # 人机共同成长技能 (`agent-co-evolution`)
 
-帮用户和任意 AI 编程助手（Antigravity、Claude Code、Codex、Cursor、Gemini CLI、OpenCode 等）建立一套**说人话、省 Token、安全防泄露、经验可跨项目复用**的日常工程工作流。
+帮用户和任意 AI 编程助手（Antigravity、Claude Code、Codex、Cursor、Gemini CLI、OpenCode、WorkBuddy 等）建立一套**说人话、省 Token、安全防泄露、经验可跨项目复用**的日常工程工作流。
 
 ## 适用场景（何时触发）
 
 - 第一次建立极简个人全局规则（`≤ 70` 行）、协作习惯和过往项目索引；
 - 在空仓库或新项目启动时，逐题聊清需求、低成本查找工具并按最小作用域建好目录；
-- 开发中出现需求跑偏或方案二选一时控范围，用项目本地 `project-memory/` 维护模块化现状与状态快照；
+- 开发中出现需求跑偏或方案二选一时控范围，按项目规模用项目本地 `project-memory/` 或宿主原生记忆维护状态快照；
 - 里程碑结束时做复盘，只把实测有效且通用的经验写进全局，或清理冗余老规则；
 - 新写、改造或用上下文隔离方式盲审单个 Skill 的质量与触发词边界；
 - 安装或更新任何第三方 Skill、MCP Server、Plugin、Hook 前做五步安全检查；
@@ -41,7 +41,7 @@ metadata:
 | 新写、改造或独立盲审单个 Skill 的结构、密度与边界 | [references/skill-blind-review.md](references/skill-blind-review.md) | — |
 | 安装或更新任何第三方 Skill / MCP / Plugin / Hook 前 | [references/extension-security-audit.md](references/extension-security-audit.md) | — |
 | 个人规则白名单脱敏同步到 Git、换机还原与 Git 署名 | [references/memory-sync-and-git.md](references/memory-sync-and-git.md) | [memory_sync_template.py](scripts/memory_sync_template.py) |
-| 适配不同 AI Agent 路径与可选生命周期 Hooks 说明 | [references/platform-adapters.md](references/platform-adapters.md) | — |
+| 适配不同 AI Agent 路径、记忆落点选型与可选生命周期 Hooks 说明 | [references/platform-adapters.md](references/platform-adapters.md) | — |
 
 ## 脚本与验收
 
