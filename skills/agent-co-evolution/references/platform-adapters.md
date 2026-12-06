@@ -17,15 +17,16 @@
 > **跨工具单源技巧**：若团队多人同时使用多种 Agent，可在项目根目录维护一份精炼的规范主文件（如 `AGENT_RULES.md`），再让 `GEMINI.md`、`CLAUDE.md`、`CODEBUDDY.md`、`AGENTS.md` 统一写为 3 行指针，避免规则多处漂移。
 > **WorkBuddy 形态区分**：WorkBuddy 桌面端（Desktop）自带三层记忆与 `.workbuddy/` 工作区目录；WorkBuddy Code CLI（`codebuddy`）遵循 `.codebuddy/` 体系并自带 `~/.codebuddy/memories/` 自动记忆，按当前实际运行宿主二选一，不混写双份。
 
-## 二、 宿主原生记忆优先（先判一次，之后不再重议）
+## 二、 宿主原生记忆 vs. 项目本地 `project-memory/` 选型
 
-落点判定顺序是固定的，**不要每次任务重新权衡**：
+按项目规模与协作方式选一种主落点，避免维护双份正文：
 
-1. **有原生就别重造**：宿主已内置工作区记忆时，一律写原生位置，**不另建** `project-memory/`，也不重复维护 `docs/state.md`：
+1. **轻量 / 单宿主项目（直接复用宿主原生记忆）**：仅在单一客户端内开发且无需拆多模块文档时，直接写宿主内置工作区记忆，不必另建 `project-memory/` 或 `docs/state.md`：
+   - **Claude Code**：沿用 `CLAUDE.md` 与内置 Auto Memory（`~/.claude/projects/<project>/memory/MEMORY.md`）；
    - **WorkBuddy Desktop**：常驻快照覆写 `<repo>/.workbuddy/memory/MEMORY.md`（≤ 3000 字符），过程记录追加写入同日 `<repo>/.workbuddy/memory/YYYY-MM-DD.md`；
    - **WorkBuddy Code CLI**：沿用 `CODEBUDDY.md`（或 `.codebuddy/CODEBUDDY.md`）与内置 Auto Memory（`~/.codebuddy/memories/<project-id>/MEMORY.md`）。
-2. **只在需要跨客户端时才补**：确需让 Claude Code / Cursor / Antigravity 等同步读取同一份记忆，才建 `project-memory/SKILL.md`，或在原生文件旁留 1 行指针，正文只保留一份。
-3. **用户声明「项目内目录暂不铺设」时**：Backlog 与决策写进原生快照或全局索引对应小节，不新建 `docs/` 或 `AGENT_RULES.md`，也不再就此事反复询问用户。
+2. **中大型多模块工程 / 跨客户端协作**：优先采用 `<project-skills-dir>/project-memory/SKILL.md`（≤ 40 行快照）+ 按模块拆分的 `references/<module>.md`，保证按需渐进加载且不绑定单一宿主；若同时使用宿主的原生记忆，只在原生入口放 1 行指针指向主记忆，正文只保留一份。
+3. **极简目录约束**：若项目未铺设 `docs/` 或工程骨架，Backlog 与关键决策直接记入当前生效的记忆快照对应小节，不强行新建额外目录。
 
 ## 三、 可选进阶：生命周期 Hooks（适用于支持 Hooks 的平台）
 

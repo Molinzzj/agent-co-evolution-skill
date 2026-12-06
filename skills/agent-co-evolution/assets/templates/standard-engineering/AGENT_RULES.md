@@ -3,7 +3,7 @@
 > 简述项目目标、核心运行环境与不可逾越的边界（保持全文 `≤ 100` 行）。
 
 ## 1. 会话启动与按需读取
-1. 涉及本项目开发、排障或架构确认时，**先按需读取 `<project-skills-dir>/project-memory/SKILL.md`**（如 `.agents/skills/`、`.claude/skills/`、`.codebuddy/skills/` 或 `.workbuddy/skills/`）获取当前状态快照与模块索引表（若宿主打通了原生工作区记忆，如 WorkBuddy `.workbuddy/memory/MEMORY.md`，优先读原生位置）。
+1. 涉及本项目开发、排障或架构确认时，**先按需读取 `<project-skills-dir>/project-memory/SKILL.md`**（如 `.agents/skills/`、`.claude/skills/`、`.codebuddy/skills/` 或 `.workbuddy/skills/`）获取当前状态快照与模块索引表。
 2. 严格按模块索引表**只读取本次任务命中的单个 `references/<module>.md`**，严禁一次性全量读取 `references/` 目录。
 3. 核对需求边界时读取 `docs/spec.md`；遇到范围变化或里程碑收尾时，按 `agent-co-evolution` 的 Scope Guard / Context Compaction 规范执行。
 

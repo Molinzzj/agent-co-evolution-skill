@@ -4,14 +4,13 @@
 
 An **agent-agnostic, token-economical, security-first Co-Evolution Skill** built for any AI coding assistant (**Antigravity, Claude Code, OpenAI Codex, Cursor, Gemini CLI, OpenCode, WorkBuddy**).
 
-Instead of stuffing monolithic rules into every prompt, this skill sets up a practical **human–agent co-evolution workflow**: keep a tiny permanent personal config, onboard new projects via focused Q&A and 3-step capability lookup, keep scope focused and use host-native memory (or modular local `project-memory/` snapshots when cross-client sharing is needed), promote only verified lessons after milestones, audit external extensions before installation, and back up sanitized rules/memory to Git without touching your personal Git identity.
+Instead of stuffing monolithic rules into every prompt, this skill sets up a practical **human–agent co-evolution workflow**: keep a tiny permanent personal config, onboard new projects via focused Q&A and 3-step capability lookup, keep scope focused and maintain modular local `project-memory/` snapshots (or reuse host-native memory for lightweight single-agent projects), promote only verified lessons after milestones, audit external extensions before installation, and back up sanitized rules/memory to Git without touching your personal Git identity.
 
-## Four Core Principles
+## Three Core Principles
 
 1. **Economy (Token Discipline)** — Progressive disclosure (`SKILL.md` index + on-demand `references/*.md`), targeted searches over whole-file reads, and project-local installations by default.
 2. **Security (Zero Leakage & Supply-Chain Check)** — Zero plaintext secrets, local-only `.sync-denylist.local`, and mandatory 5-step security checks before installing any third-party Skill, MCP server, Plugin, or Hook.
 3. **Quality (Verified Reusability)** — Only lessons proven through real execution and cross-project reuse are added to global rules, always with user diff approval.
-4. **Host-Native First** — When the host already provides native workspace memory (e.g., WorkBuddy Desktop's `.workbuddy/memory/`), write there directly instead of duplicating `project-memory/` unless cross-client sharing is needed.
 
 ## Co-Evolution Workflow
 
@@ -49,7 +48,7 @@ agent-co-evolution-skill/
         │   ├── retro-funnel.md                       # 3-step lesson review & rule cleanup
         │   ├── extension-security-audit.md           # Pre-install 5-step security check
         │   ├── memory-sync-and-git.md                # Allowlist sync, denylist scan & Agent Git attribution
-        │   ├── platform-adapters.md                  # Path mapping for 7 major AI coding agents + native-memory & hooks
+        │   ├── platform-adapters.md                  # Path mapping for 7 major AI coding agents, memory placement & hooks
         │   └── skill-blind-review.md                 # Single-skill authoring & context-isolated blind review
         ├── assets/
         │   └── templates/
