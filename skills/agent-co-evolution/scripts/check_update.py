@@ -45,6 +45,7 @@ def resolve_target_root(explicit_target: Path | None = None) -> Path:
 
     env_root = (
         os.environ.get("CLAUDE_PLUGIN_ROOT", "").strip()
+        or os.environ.get("CODEBUDDY_PLUGIN_ROOT", "").strip()
         or os.environ.get("PLUGIN_ROOT", "").strip()
     )
     if env_root:
@@ -357,7 +358,7 @@ def _detect_format(fmt: str, stdin_payload: dict[str, Any] | None) -> str:
             return "agy"
         if "session_id" in stdin_payload or "hook_event_name" in stdin_payload:
             return "claude"
-    if os.environ.get("CLAUDE_PLUGIN_ROOT"):
+    if os.environ.get("CLAUDE_PLUGIN_ROOT") or os.environ.get("CODEBUDDY_PLUGIN_ROOT"):
         return "claude"
     if os.environ.get("PLUGIN_ROOT"):
         return "agy"

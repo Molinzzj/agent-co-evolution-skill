@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python -c \"import os,pathlib,runpy; r=os.environ.get('CLAUDE_PLUGIN_ROOT') or os.environ.get('PLUGIN_ROOT') or '.'; runpy.run_path(str(pathlib.Path(r)/'skills/agent-co-evolution/scripts/check_update.py'), run_name='__main__')\"",
+            "command": "python -c \"import os,pathlib,runpy; r=os.environ.get('CLAUDE_PLUGIN_ROOT') or os.environ.get('CODEBUDDY_PLUGIN_ROOT') or os.environ.get('PLUGIN_ROOT') or '.'; runpy.run_path(str(pathlib.Path(r)/'skills/agent-co-evolution/scripts/check_update.py'), run_name='__main__')\"",
             "timeout": 5
           }
         ]

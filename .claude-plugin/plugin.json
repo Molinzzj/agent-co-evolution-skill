@@ -1,7 +1,7 @@
 {
   "name": "agent-co-evolution",
   "description": "Cross-agent human-agent co-evolution workflow: token-efficient global rules, new project onboarding, scope guard, state compaction, milestone retros, pre-install security checks, and sanitized Git backup.",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "author": {
     "name": "Molinzzj"
   },

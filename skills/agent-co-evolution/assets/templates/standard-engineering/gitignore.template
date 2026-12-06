@@ -2,6 +2,11 @@
 .agents/skills/project-memory/
 .claude/skills/project-memory/
 .codex/skills/project-memory/
+.codebuddy/skills/project-memory/
 .cursor/skills/project-memory/
 .gemini/skills/project-memory/
 .opencode/skills/project-memory/
+.workbuddy/skills/project-memory/
+.workbuddy/memory/
+.codebuddy/settings.local.json
+CODEBUDDY.local.md
