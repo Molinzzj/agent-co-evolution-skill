@@ -1,0 +1,7 @@
+# Enforce LF line endings across platforms (prevents Windows CRLF checkout issues with SKILL.md and hooks)
+* text=auto eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.json text eol=lf
+*.tmpl text eol=lf
+*.template text eol=lf
