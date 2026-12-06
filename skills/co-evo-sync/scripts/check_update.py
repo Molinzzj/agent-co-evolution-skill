@@ -130,7 +130,13 @@ def _read_local_version(target: Path) -> str | None:
             except Exception:
                 pass
 
-    for smd in (target / "skills" / "agent-co-evolution" / "SKILL.md", target / "SKILL.md"):
+    candidates: list[Path] = [target / "skills" / "co-evo-sync" / "SKILL.md"]
+    skills_dir = target / "skills"
+    if skills_dir.is_dir():
+        candidates.extend(sorted(skills_dir.glob("*/SKILL.md")))
+    candidates.append(target / "SKILL.md")
+
+    for smd in candidates:
         if smd.is_file():
             try:
                 text = smd.read_text(encoding="utf-8")
@@ -375,7 +381,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     stdin_payload: dict[str, Any] | None = None
-    if not sys.stdin.isatty():
+    if args.format == "auto" and not sys.stdin.isatty():
         try:
             raw = sys.stdin.read().strip()
             if raw:

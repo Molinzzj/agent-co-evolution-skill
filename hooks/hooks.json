@@ -1,5 +1,5 @@
 {
-  "description": "Check GitHub for agent-co-evolution-skill updates once per 6h on session start",
+  "description": "Probe workspace/project-memory state and check GitHub updates (6h TTL) on session start",
   "hooks": {
     "SessionStart": [
       {
@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python -c \"import os,pathlib,runpy; r=os.environ.get('CLAUDE_PLUGIN_ROOT') or os.environ.get('CODEBUDDY_PLUGIN_ROOT') or os.environ.get('PLUGIN_ROOT') or '.'; runpy.run_path(str(pathlib.Path(r)/'skills/agent-co-evolution/scripts/check_update.py'), run_name='__main__')\"",
+            "command": "python -c \"import os,pathlib,runpy; r=os.environ.get('CLAUDE_PLUGIN_ROOT') or os.environ.get('CODEBUDDY_PLUGIN_ROOT') or os.environ.get('PLUGIN_ROOT') or '.'; runpy.run_path(str(pathlib.Path(r)/'hooks/session_start.py'), run_name='__main__')\"",
             "timeout": 5
           }
         ]

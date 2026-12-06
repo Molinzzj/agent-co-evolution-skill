@@ -1,7 +1,7 @@
 {
   "name": "agent-co-evolution",
-  "description": "Cross-agent human-agent co-evolution workflow: token-efficient global rules, new project onboarding, scope guard, state compaction, milestone retros, pre-install security checks, and sanitized Git backup.",
-  "version": "1.4.1",
+  "description": "Cross-agent human-agent co-evolution suite (v2.0): 5 focused skills (co-evo-init, co-evo-memory, co-evo-retro, co-evo-audit, co-evo-sync), live SessionStart workspace/memory hook, and deterministic Python scripts.",
+  "version": "2.0.0",
   "author": {
     "name": "Molinzzj"
   },

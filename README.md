@@ -1,29 +1,25 @@
 **English** | [简体中文](README_CN.md)
 
-# Agent Co-Evolution Skill (`agent-co-evolution`)
+# Agent Co-Evolution Skill (`agent-co-evolution` v2.0)
 
-An **agent-agnostic, token-economical, security-first Co-Evolution Skill** built for any AI coding assistant (**Antigravity, Claude Code, OpenAI Codex, Cursor, Gemini CLI, OpenCode, WorkBuddy**).
+An **agent-agnostic, context-aware, token-economical, security-first Co-Evolution Skill Suite** for AI coding assistants (**Antigravity, Claude Code, OpenAI Codex, Cursor, Gemini CLI, OpenCode, WorkBuddy**).
 
-Instead of stuffing monolithic rules into every prompt, this skill sets up a practical **human–agent co-evolution workflow**: keep a tiny permanent personal config, onboard new projects via focused Q&A and 3-step capability lookup, keep scope focused and maintain modular local `project-memory/` snapshots (or reuse host-native memory for lightweight single-agent projects), promote only verified lessons after milestones, audit external extensions before installation, and back up sanitized rules/memory to Git without touching your personal Git identity.
+## What Changed in v2.0
 
-## Three Core Principles
+1. **Split 1 monolithic manual into 5 focused skills**: each skill has a crisp, non-overlapping `description`, improving automatic matching during normal coding conversations without manual invocation.
+2. **Live `SessionStart` awareness hook**: automatically detects brand-new empty workspaces (offering quick default setup) or existing `project-memory/` / native memory entries with a lightweight ~40-token pointer + Git summary, alongside a 6-hour throttled GitHub update check.
+3. **Deterministic zero-dependency Python scripts**: scaffolding, workspace probing, rule/skill health diagnostics, third-party extension pre-scanning, and allowlist Git sync are handled by scripts instead of error-prone manual generation.
+4. **Probe-first defaults & inline micro-learning**: initialization inspects existing config/files first and proposes a single default plan for quick approval; when you correct a reusable habit mid-task, the agent finishes the work and offers a 1-line rule candidate at the end.
 
-1. **Economy (Token Discipline)** — Progressive disclosure (`SKILL.md` index + on-demand `references/*.md`), targeted searches over whole-file reads, and project-local installations by default.
-2. **Security (Zero Leakage & Supply-Chain Check)** — Zero plaintext secrets, local-only `.sync-denylist.local`, and mandatory 5-step security checks before installing any third-party Skill, MCP server, Plugin, or Hook.
-3. **Quality (Verified Reusability)** — Only lessons proven through real execution and cross-project reuse are added to global rules, always with user diff approval.
+## The 5 Focused Skills
 
-## Co-Evolution Workflow
-
-```mermaid
-flowchart TD
-    Boot["1. Setup Global Config<br>(bootstrap-interview.md)"] --> Onboard["2. New Project Onboarding<br>(project-onboarding.md)"]
-    Onboard -->|"Scope Guard & Compaction"| Work["3. Daily Engineering Work<br>(scope-and-compaction.md)"]
-    Work -->|"External Tools Needed"| Audit["4. Extension Security Check<br>(extension-security-audit.md)"]
-    Audit --> Work
-    Work -->|"Milestone / Wrap-up"| Retro["5. 3-Step Retro & Cleanup<br>(retro-funnel.md)"]
-    Retro -->|"Diff Approved"| Sync["6. Sanitized Sync & Agent Git<br>(memory-sync-and-git.md)"]
-    Sync --> Boot
-```
+| Skill | When It Triggers | Bundled Scripts / Templates |
+| :--- | :--- | :--- |
+| [co-evo-init](skills/co-evo-init/SKILL.md) | Bootstrapping `<=70`-line global rules & project index, or onboarding a new workspace | [scaffold_project.py](skills/co-evo-init/scripts/scaffold_project.py), starter templates |
+| [co-evo-memory](skills/co-evo-memory/SKILL.md) | Guarding scope, resolving technical forks (`<=3` options), or compacting `project-memory/` | [session_probe.py](skills/co-evo-memory/scripts/session_probe.py) |
+| [co-evo-retro](skills/co-evo-retro/SKILL.md) | Capturing a correction lesson, milestone retro, rule health check, or single-skill blind review | [rule_health_check.py](skills/co-evo-retro/scripts/rule_health_check.py) |
+| [co-evo-audit](skills/co-evo-audit/SKILL.md) | Running automated pre-scan and 5-step review before installing third-party extensions/MCPs | [audit_extension.py](skills/co-evo-audit/scripts/audit_extension.py) |
+| [co-evo-sync](skills/co-evo-sync/SKILL.md) | Allowlist sanitized backup, machine restore, separate Agent Git attribution, or update check | [memory_sync_template.py](skills/co-evo-sync/scripts/memory_sync_template.py), [check_update.py](skills/co-evo-sync/scripts/check_update.py) |
 
 ## Repository Structure
 
@@ -37,28 +33,14 @@ agent-co-evolution-skill/
 │   ├── marketplace.json                              # Claude Code plugin marketplace catalog
 │   └── plugin.json                                   # Claude Code plugin manifest
 ├── hooks/
-│   └── hooks.json                                    # Optional SessionStart GitHub update-check hook
+│   ├── hooks.json                                    # Unified SessionStart hook config
+│   └── session_start.py                              # Workspace/memory probe + 6h GitHub update check
 └── skills/
-    └── agent-co-evolution/
-        ├── SKILL.md                                  # Entry router (agentskills.io compliant)
-        ├── references/
-        │   ├── bootstrap-interview.md                # One-by-one personal config setup
-        │   ├── project-onboarding.md                 # Project interview & 3-step capability lookup
-        │   ├── scope-and-compaction.md               # Scope guard & modular project-memory compaction
-        │   ├── retro-funnel.md                       # 3-step lesson review & rule cleanup
-        │   ├── extension-security-audit.md           # Pre-install 5-step security check
-        │   ├── memory-sync-and-git.md                # Allowlist sync, denylist scan & Agent Git attribution
-        │   ├── platform-adapters.md                  # Path mapping for 7 major AI coding agents, memory placement & hooks
-        │   └── skill-blind-review.md                 # Single-skill authoring & context-isolated blind review
-        ├── assets/
-        │   └── templates/
-        │       ├── global-core.md                    # <=70-line personal rules starter
-        │       ├── projects-index.md                 # Sanitized cross-project index starter
-        │       ├── standard-engineering/             # AGENT_RULES.md + project-memory/ (SKILL.md.tmpl) + docs/*
-        │       └── remote-ops-kb/                    # Progressive ops KB starter (uses SKILL.md.tmpl)
-        └── scripts/
-            ├── check_update.py                       # Throttled (6h) SessionStart GitHub update checker
-            └── memory_sync_template.py               # Zero-dependency allowlist sync, secret scan & restore
+    ├── co-evo-init/                                  # Global rules bootstrap + new project scaffold
+    ├── co-evo-memory/                                # Scope guard + modular project-memory & probe
+    ├── co-evo-retro/                                 # Micro-learn + retro health check + blind review
+    ├── co-evo-audit/                                 # Extension pre-scan & 5-step security audit
+    └── co-evo-sync/                                  # Allowlist sanitized sync + Agent Git attribution
 ```
 
 ## Installation Across Agents
@@ -69,7 +51,7 @@ agent-co-evolution-skill/
 npx skills add Molinzzj/agent-co-evolution-skill
 ```
 
-### Claude Code / WorkBuddy Code CLI Plugin Marketplace
+### Claude Code / WorkBuddy Code CLI Plugin Marketplace (includes `SessionStart` Hook)
 
 ```bash
 # Claude Code
@@ -81,37 +63,29 @@ codebuddy plugin marketplace add Molinzzj/agent-co-evolution-skill
 codebuddy plugin install agent-co-evolution@agent-co-evolution-skill
 ```
 
-> **Note**: References and starter templates under `skills/agent-co-evolution/` are written in Simplified Chinese; modern coding agents apply them natively regardless of your project language.
+> **Note**: Skill instructions and starter templates under `skills/co-evo-*` are written primarily in Simplified Chinese with bilingual frontmatter triggers; modern coding agents apply them natively regardless of your project language.
 
 ### Manual Copy Across Agents
 
-Copy or symlink `skills/agent-co-evolution/` into your agent's global or project skills folder (see [Platform Adapters](skills/agent-co-evolution/references/platform-adapters.md) for full details; manual trigger syntax depends on your client version):
+Copy `skills/co-evo-*` into your agent's global or project skills folder (see [Platform Adapters](skills/co-evo-init/references/platform-adapters.md) for details and optional `hooks/session_start.py` wiring):
 
-| Agent | Global Skills Path | Project Skills Path | Manual Trigger |
-| :--- | :--- | :--- | :--- |
-| **Antigravity** | `~/.gemini/config/skills/agent-co-evolution/` | `<repo>/.agents/skills/agent-co-evolution/` | `/agent-co-evolution` |
-| **Claude Code** | `~/.claude/skills/agent-co-evolution/` | `<repo>/.claude/skills/agent-co-evolution/` | `/agent-co-evolution` |
-| **OpenAI Codex** | `~/.codex/skills/agent-co-evolution/` | `<repo>/.agents/skills/agent-co-evolution/` | `$agent-co-evolution` |
-| **Cursor** | `~/.cursor/skills/agent-co-evolution/` | `<repo>/.cursor/skills/agent-co-evolution/` | `/agent-co-evolution` |
-| **Gemini CLI** | `~/.gemini/skills/agent-co-evolution/` | `<repo>/.gemini/skills/agent-co-evolution/` | `/agent-co-evolution` |
-| **OpenCode** | `~/.config/opencode/skills/agent-co-evolution/` | `<repo>/.opencode/skills/agent-co-evolution/` | Auto / Skill tool |
-| **WorkBuddy (Desktop / CLI)** | Desktop: `~/.workbuddy/skills/agent-co-evolution/`<br>CLI: `~/.codebuddy/skills/agent-co-evolution/` | Desktop: `<repo>/.workbuddy/skills/agent-co-evolution/`<br>CLI: `<repo>/.codebuddy/skills/agent-co-evolution/` | Auto / `/agent-co-evolution` |
+| Agent | Global Skills Path | Project Skills Path |
+| :--- | :--- | :--- |
+| **Antigravity** | `~/.gemini/config/skills/co-evo-*/` | `<repo>/.agents/skills/co-evo-*/` |
+| **Claude Code** | `~/.claude/skills/co-evo-*/` | `<repo>/.claude/skills/co-evo-*/` |
+| **OpenAI Codex** | `~/.codex/skills/co-evo-*/` | `<repo>/.agents/skills/co-evo-*/` |
+| **Cursor** | `~/.cursor/skills/co-evo-*/` | `<repo>/.cursor/skills/co-evo-*/` |
+| **Gemini CLI** | `~/.gemini/skills/co-evo-*/` | `<repo>/.gemini/skills/co-evo-*/` |
+| **OpenCode** | `~/.config/opencode/skills/co-evo-*/` | `<repo>/.opencode/skills/co-evo-*/` |
+| **WorkBuddy (Desktop / CLI)** | Desktop: `~/.workbuddy/skills/co-evo-*/`<br>CLI: `~/.codebuddy/skills/co-evo-*/` | Desktop: `<repo>/.workbuddy/skills/co-evo-*/`<br>CLI: `<repo>/.codebuddy/skills/co-evo-*/` |
 
-### Manual Clone Example (Antigravity Global)
+## Natural Usage Examples
 
-```bash
-git clone https://github.com/Molinzzj/agent-co-evolution-skill.git
-mkdir -p ~/.gemini/config/skills
-cp -r agent-co-evolution-skill/skills/agent-co-evolution ~/.gemini/config/skills/
-```
-
-## Example Prompts
-
-- **Set up your personal rules from scratch**: *"Use `agent-co-evolution` to ask me one question at a time and set up my global rules and project index."*
-- **Onboard a new project**: *"Initialize this new workspace with `agent-co-evolution`: align requirements, search useful MCP/skills, audit them, and scaffold the directory."*
-- **Wrap up a milestone**: *"Run a `retro` with `agent-co-evolution`, refresh `project-memory/`, and propose only verified cross-project rules."*
-- **Blind-review a skill**: *"Use `agent-co-evolution` to run a context-isolated blind review on `<skill-path>` against the 4-dimension checklist."*
-- **Audit a third-party skill/MCP**: *"Run the `agent-co-evolution` security audit before installing `<repo-url>`."*
+- **Onboard a new project**: *"Inspect this workspace and propose a default project setup, then scaffold the files."*
+- **Guard scope & compact state**: *"Put that new idea in Backlog for now, and update `project-memory/` for the modules we just changed."*
+- **Capture a correction**: *"Always run pytest from `.venv` instead of global python."* (the agent finishes the task and offers a 1-line rule candidate at the end)
+- **Audit a third-party extension**: *"Scan `<local-or-repo-path>` and run the security audit before installing."*
+- **Check rule health & back up**: *"Run a health check on my rules/skills, then run a sanitized sync to my backup repo."*
 
 ## License
 

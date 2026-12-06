@@ -1,29 +1,25 @@
 [English](README.md) | **简体中文**
 
-# Agent Co-Evolution Skill (`agent-co-evolution`)
+# Agent Co-Evolution Skill (`agent-co-evolution` v2.0)
 
-一套**跨 Agent 通用、极致省 Token、安全防泄露优先的「人机共同成长」Skill**，适用于 **Antigravity、Claude Code、OpenAI Codex、Cursor、Gemini CLI、OpenCode、WorkBuddy** 等所有支持开放 Skills 规范的 AI 编程助手。
+一套**跨 Agent 通用、主动感知上下文、省 Token、安全防泄露优先的「人机共同成长」技能组**，适用于 **Antigravity、Claude Code、OpenAI Codex、Cursor、Gemini CLI、OpenCode、WorkBuddy** 等支持开放 Agent Skills 规范的 AI 编程助手。
 
-与其把几百行杂乱规则一次性塞进全局上下文，这个 Skill 提供了一套好维护、低消耗的日常工程习惯：平时只常驻极简的个人全局说明 → 新项目逐题聊清需求再低成本查找可用工具并建好目录 → 开发时控范围、用项目本地 `project-memory/` 维护模块状态与 ≤40 行快照（轻量单宿主项目可直接用宿主原生记忆） → 项目做完只把实测有效、能跨项目复用的经验写进全局 → 装第三方扩展前先跑五步安全检查 → 用白名单脱敏同步到 Git，且提交署名用独立 Agent 身份、不碰用户本机全局 Git 配置。
+## v2.0 做了哪些关键升级
 
-## 三个核心原则
+1. **从 1 个大手册拆成 5 个单一职责小 Skill**：每个 Skill 的 `description` 精确聚焦自己的触发场景，日常聊到对应场景时更容易被宿主自动命中，不再需要人每次手动点名。
+2. **补齐实时环境感知层（`SessionStart` Hook）**：开新会话自动识别「空/近空目录待建档」或「已有 `project-memory/` / 原生记忆指针 + Git 摘要」，同时每 6 小时节流检查 GitHub 更新。
+3. **机械动作交给确定性 Python 脚本**：建骨架、探测记忆入口、查规则健康度、扩展安全初扫、白名单脱敏同步全部提供零依赖 Python 3.10+ 脚本，减少模型手拼漏步。
+4. **先探现状给默认方案 + 纠偏顺手记一笔**：初始化不再一轮一轮盘问，而是先探现状给推荐草案让你微调；平时纠正 Agent 一句习惯时，它会做完当前活后顺手问一句要不要记下来。
 
-1. **省 Token**：按需读取文档（`SKILL.md` 索引表 + 命中哪篇读哪篇 `references/*.md`），代码优先局部搜索不整篇通读，项目专属能力默认只装在当前项目目录里。
-2. **安全防泄露**：文档和代码里绝不写明文凭据；个人敏感词留在被 `.gitignore` 忽略的 `.sync-denylist.local` 里；装或更新任何第三方 Skill / MCP / Plugin / Hook 前必须先做五步安全检查。
-3. **经验可复用**：只有经过实测、且多项目用得上的经验才写进全局规则，改全局文件前必须先给用户看摘要或 diff 确认。
+## 5 个技能一览
 
-## 整个工作流怎么转
-
-```mermaid
-flowchart TD
-    Boot["1. 初始化个人全局配置<br>(bootstrap-interview.md)"] --> Onboard["2. 新项目启动与找现成工具<br>(project-onboarding.md)"]
-    Onboard -->|"控范围 & 压缩状态"| Work["3. 日常开发规范<br>(scope-and-compaction.md)"]
-    Work -->|"需要装第三方工具"| Audit["4. 五步安全检查<br>(extension-security-audit.md)"]
-    Audit --> Work
-    Work -->|"阶段收尾 / 复盘"| Retro["5. 三步复盘与清理规则<br>(retro-funnel.md)"]
-    Retro -->|"diff 经用户确认"| Sync["6. 白名单脱敏同步 & Agent Git 署名<br>(memory-sync-and-git.md)"]
-    Sync --> Boot
-```
+| Skill | 触发场景 | 内置脚本 / 模板 |
+| :--- | :--- | :--- |
+| [co-evo-init](skills/co-evo-init/SKILL.md) | 初建 `≤70` 行个人全局规则与项目索引，或新项目启动引导与建骨架 | [scaffold_project.py](skills/co-evo-init/scripts/scaffold_project.py)、项目骨架模板 |
+| [co-evo-memory](skills/co-evo-memory/SKILL.md) | 需求跑偏防发散、方案多选收敛、老项目建档与实质改动后压缩状态 | [session_probe.py](skills/co-evo-memory/scripts/session_probe.py) |
+| [co-evo-retro](skills/co-evo-retro/SKILL.md) | 被纠偏后顺手记规则、里程碑复盘、清理臃肿规则及单 Skill 盲审 | [rule_health_check.py](skills/co-evo-retro/scripts/rule_health_check.py) |
+| [co-evo-audit](skills/co-evo-audit/SKILL.md) | 安装或更新第三方 Skill / MCP / Plugin / Hook 前的自动初扫与五步审查 | [audit_extension.py](skills/co-evo-audit/scripts/audit_extension.py) |
+| [co-evo-sync](skills/co-evo-sync/SKILL.md) | 独立镜像仓白名单脱敏同步、换机还原、独立 Agent Git 署名与更新检查 | [memory_sync_template.py](skills/co-evo-sync/scripts/memory_sync_template.py)、[check_update.py](skills/co-evo-sync/scripts/check_update.py) |
 
 ## 仓库目录结构
 
@@ -37,39 +33,25 @@ agent-co-evolution-skill/
 │   ├── marketplace.json                              # Claude Code 插件市场索引
 │   └── plugin.json                                   # Claude Code 插件元数据清单
 ├── hooks/
-│   └── hooks.json                                    # 可选 SessionStart GitHub 更新自检钩子
+│   ├── hooks.json                                    # SessionStart 统一钩子配置
+│   └── session_start.py                              # 工作区/记忆探测 + 6h 节流更新检查
 └── skills/
-    └── agent-co-evolution/
-        ├── SKILL.md                                  # 入口技能（符合 agentskills.io 规范）
-        ├── references/
-        │   ├── bootstrap-interview.md                # 初建个人全局配置：逐题提问与模板
-        │   ├── project-onboarding.md                 # 新项目启动：逐题聊需求 + 低成本找现成工具
-        │   ├── scope-and-compaction.md               # 日常开发：防需求跑偏与模块化 project-memory 压缩
-        │   ├── retro-funnel.md                       # 复盘与维护：只记实测通用经验 + 定期清理冗余规则
-        │   ├── extension-security-audit.md           # 安装前安检：第三方 Skill/MCP/Plugin/Hook 五步检查
-        │   ├── memory-sync-and-git.md                # 记忆备份：白名单脱敏同步与 Agent Git 署名
-        │   ├── platform-adapters.md                  # 跨平台适配：7 大 Agent 路径映射、记忆落点选型与 Hooks 说明
-        │   └── skill-blind-review.md                 # 单 Skill 编写、瘦身与上下文隔离独立盲审
-        ├── assets/
-        │   └── templates/
-        │       ├── global-core.md                    # ≤70 行个人全局说明模板
-        │       ├── projects-index.md                 # 脱敏过往项目索引模板
-        │       ├── standard-engineering/             # 标准工程骨架（AGENT_RULES.md + project-memory/ (SKILL.md.tmpl) + docs/*）
-        │       └── remote-ops-kb/                    # 远端运维知识库骨架（含 SKILL.md.tmpl）
-        └── scripts/
-            ├── check_update.py                       # SessionStart 节流（6 小时）GitHub 更新自检脚本
-            └── memory_sync_template.py               # 零依赖 Python 3.10+ 白名单同步、敏感词扫描与还原脚本
+    ├── co-evo-init/                                  # 个人全局规则初始化 + 新项目脚手架
+    ├── co-evo-memory/                                # 范围守卫 + 模块化项目记忆与状态探针
+    ├── co-evo-retro/                                 # 纠偏微学习 + 复盘体检 + 单 Skill 盲审
+    ├── co-evo-audit/                                 # 第三方扩展安全初扫与五步审查
+    └── co-evo-sync/                                  # 白名单脱敏同步 + Agent Git 署名
 ```
 
 ## 跨 Agent 安装指南
 
-### 一键标准安装（推荐，兼容支持 Agent Skills 的客户端）
+### 一键标准安装（推荐，支持 Agent Skills 的客户端）
 
 ```bash
 npx skills add Molinzzj/agent-co-evolution-skill
 ```
 
-### Claude Code / WorkBuddy Code CLI 插件市场安装
+### Claude Code / WorkBuddy Code CLI 插件市场安装（自动带 Hook）
 
 ```bash
 # Claude Code
@@ -83,33 +65,25 @@ codebuddy plugin install agent-co-evolution@agent-co-evolution-skill
 
 ### 手动复制安装
 
-将 `skills/agent-co-evolution/` 复制到你使用的 Agent 全局或项目技能目录即可生效（详细路径与可选 Hook 见 [跨平台适配指南](skills/agent-co-evolution/references/platform-adapters.md)，手动触发语法以各客户端实际版本为准）：
+将 `skills/co-evo-*` 复制到对应客户端的全局或项目技能目录（完整路径表与手动接入 `hooks/session_start.py` 方法见 [跨平台适配指南](skills/co-evo-init/references/platform-adapters.md)）：
 
-| Agent 平台 | 全局 Skills 路径 | 项目级 Skills 路径 | 手动触发方式 |
-| :--- | :--- | :--- | :--- |
-| **Antigravity** | `~/.gemini/config/skills/agent-co-evolution/` | `<repo>/.agents/skills/agent-co-evolution/` | `/agent-co-evolution` |
-| **Claude Code** | `~/.claude/skills/agent-co-evolution/` | `<repo>/.claude/skills/agent-co-evolution/` | `/agent-co-evolution` |
-| **OpenAI Codex** | `~/.codex/skills/agent-co-evolution/` | `<repo>/.agents/skills/agent-co-evolution/` | `$agent-co-evolution` |
-| **Cursor** | `~/.cursor/skills/agent-co-evolution/` | `<repo>/.cursor/skills/agent-co-evolution/` | `/agent-co-evolution` |
-| **Gemini CLI** | `~/.gemini/skills/agent-co-evolution/` | `<repo>/.gemini/skills/agent-co-evolution/` | `/agent-co-evolution` |
-| **OpenCode** | `~/.config/opencode/skills/agent-co-evolution/` | `<repo>/.opencode/skills/agent-co-evolution/` | 自动匹配 / Skill 工具 |
-| **WorkBuddy (Desktop / CLI)** | Desktop：`~/.workbuddy/skills/agent-co-evolution/`<br>CLI：`~/.codebuddy/skills/agent-co-evolution/` | Desktop：`<repo>/.workbuddy/skills/agent-co-evolution/`<br>CLI：`<repo>/.codebuddy/skills/agent-co-evolution/` | 自动匹配 / `/agent-co-evolution` |
+| Agent 平台 | 全局 Skills 路径 | 项目级 Skills 路径 |
+| :--- | :--- | :--- |
+| **Antigravity** | `~/.gemini/config/skills/co-evo-*/` | `<repo>/.agents/skills/co-evo-*/` |
+| **Claude Code** | `~/.claude/skills/co-evo-*/` | `<repo>/.claude/skills/co-evo-*/` |
+| **OpenAI Codex** | `~/.codex/skills/co-evo-*/` | `<repo>/.agents/skills/co-evo-*/` |
+| **Cursor** | `~/.cursor/skills/co-evo-*/` | `<repo>/.cursor/skills/co-evo-*/` |
+| **Gemini CLI** | `~/.gemini/skills/co-evo-*/` | `<repo>/.gemini/skills/co-evo-*/` |
+| **OpenCode** | `~/.config/opencode/skills/co-evo-*/` | `<repo>/.opencode/skills/co-evo-*/` |
+| **WorkBuddy (Desktop / CLI)** | Desktop：`~/.workbuddy/skills/co-evo-*/`<br>CLI：`~/.codebuddy/skills/co-evo-*/` | Desktop：`<repo>/.workbuddy/skills/co-evo-*/`<br>CLI：`<repo>/.codebuddy/skills/co-evo-*/` |
 
-### 手动克隆示例（以 Antigravity 全局为例）
+## 日常自然用法示例
 
-```bash
-git clone https://github.com/Molinzzj/agent-co-evolution-skill.git
-mkdir -p ~/.gemini/config/skills
-cp -r agent-co-evolution-skill/skills/agent-co-evolution ~/.gemini/config/skills/
-```
-
-## 常用唤起指令示例
-
-- **从零建一套个人规则和项目索引**：「用 `agent-co-evolution` 逐个问我问题，帮我建好省 Token、安全的个人全局说明和项目索引。」
-- **新项目启动引导与找现成工具**：「用 `agent-co-evolution` 启动这个新项目：先聊清目标与技术栈，再帮我搜集并安检可用的 Skill/MCP，最后建好目录。」
-- **阶段收尾复盘与提炼经验**：「执行 `agent-co-evolution` 的里程碑复盘，更新 `project-memory/` 状态快照，并评估哪些实测经验值得写进全局。」
-- **编写或盲审单个 Skill**：「按 `agent-co-evolution` 的四维度清单和盲审流程，帮我检查并精简 `<skill-path>`。」
-- **安装第三方扩展前安检**：「先用 `agent-co-evolution` 的五步安全检查看下 `<仓库地址>`，确认无风险再让我批准安装。」
+- **建全局规则或新项目**：「帮我初始化这个新项目，先看现状给个默认方案，再用脚本建好骨架。」
+- **开发中防跑偏 / 收尾更新记忆**：「先把范围外的新想法记进 Backlog；刚才那几个模块改完了，帮我刷新一下项目记忆。」
+- **平时顺手记教训**：「以后跑测试都用项目里的 venv，别直接用系统 Python。」（做完活后会自动问要不要顺手记进规则）
+- **装第三方工具前先安检**：「帮我先扫一遍 `<本地或仓库目录>` 看看有没有风险，确认安全再装。」
+- **规则体检与脱敏备份**：「帮我体检下全局规则和这些 Skills 有没有太长或撞车，然后脱敏同步到备份仓。」
 
 ## 开源协议
 
