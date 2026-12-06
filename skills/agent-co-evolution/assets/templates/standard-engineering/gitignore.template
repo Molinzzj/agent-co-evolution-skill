@@ -1,0 +1,6 @@
+# 项目本地记忆（仅本机留存，不随代码提交 Git）
+.agents/skills/project-memory/
+.claude/skills/project-memory/
+.cursor/skills/project-memory/
+.gemini/skills/project-memory/
+.opencode/skills/project-memory/

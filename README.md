@@ -4,7 +4,7 @@
 
 An **agent-agnostic, token-economical, security-first Co-Evolution Skill** built for any AI coding assistant (**Antigravity, Claude Code, OpenAI Codex, Cursor, Gemini CLI, OpenCode**).
 
-Instead of stuffing monolithic rules into every prompt, this skill sets up a practical **human–agent co-evolution workflow**: keep a tiny permanent personal config, onboard new projects via focused Q&A and 3-step capability lookup, keep scope focused and compact session state during work, promote only verified lessons after milestones, audit external extensions before installation, and back up sanitized rules/memory to Git without touching your personal Git identity.
+Instead of stuffing monolithic rules into every prompt, this skill sets up a practical **human–agent co-evolution workflow**: keep a tiny permanent personal config, onboard new projects via focused Q&A and 3-step capability lookup, keep scope focused and maintain modular local `project-memory/` snapshots, promote only verified lessons after milestones, audit external extensions before installation, and back up sanitized rules/memory to Git without touching your personal Git identity.
 
 ## Three Core Principles
 
@@ -42,7 +42,7 @@ agent-co-evolution-skill/
         ├── references/
         │   ├── bootstrap-interview.md                # 1. One-by-one personal config setup
         │   ├── project-onboarding.md                 # 2. Project interview & 3-step capability lookup
-        │   ├── scope-and-compaction.md               # 3. Scope guard & <=60-line state compaction
+        │   ├── scope-and-compaction.md               # 3. Scope guard & modular project-memory compaction
         │   ├── retro-funnel.md                       # 4. 3-step lesson review & rule cleanup
         │   ├── extension-security-audit.md           # 5. Pre-install 5-step security check
         │   ├── memory-sync-and-git.md                # 6. Allowlist sync, denylist scan & Agent Git attribution
@@ -52,7 +52,7 @@ agent-co-evolution-skill/
         │   └── templates/
         │       ├── global-core.md                    # <=70-line personal rules starter
         │       ├── projects-index.md                 # Sanitized cross-project index starter
-        │       ├── standard-engineering/             # AGENT_RULES.md + docs/{spec,decisions,state}.md
+        │       ├── standard-engineering/             # AGENT_RULES.md + project-memory/ (SKILL.md.tmpl) + docs/*
         │       └── remote-ops-kb/                    # Progressive ops KB starter (uses SKILL.md.tmpl)
         └── scripts/
             └── memory_sync_template.py               # Zero-dependency allowlist sync, secret scan & restore
@@ -98,7 +98,7 @@ cp -r agent-co-evolution-skill/skills/agent-co-evolution ~/.gemini/config/skills
 
 - **Set up your personal rules from scratch**: *"Use `agent-co-evolution` to ask me one question at a time and set up my global rules and project index."*
 - **Onboard a new project**: *"Initialize this new workspace with `agent-co-evolution`: align requirements, search useful MCP/skills, audit them, and scaffold the directory."*
-- **Wrap up a milestone**: *"Run a `retro` with `agent-co-evolution`, update `docs/state.md`, and propose only verified cross-project rules."*
+- **Wrap up a milestone**: *"Run a `retro` with `agent-co-evolution`, refresh `project-memory/`, and propose only verified cross-project rules."*
 - **Blind-review a skill**: *"Use `agent-co-evolution` to run a context-isolated blind review on `<skill-path>` against the 4-dimension checklist."*
 - **Audit a third-party skill/MCP**: *"Run the `agent-co-evolution` security audit before installing `<repo-url>`."*
 

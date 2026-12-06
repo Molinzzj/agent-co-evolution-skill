@@ -4,7 +4,7 @@
 
 一套**跨 Agent 通用、极致省 Token、安全防泄露优先的「人机共同成长」Skill**，适用于 **Antigravity、Claude Code、OpenAI Codex、Cursor、Gemini CLI、OpenCode** 等所有支持开放 Skills 规范的 AI 编程助手。
 
-与其把几百行杂乱规则一次性塞进全局上下文，这个 Skill 提供了一套好维护、低消耗的日常工程习惯：平时只常驻极简的个人全局说明 → 新项目逐题聊清需求再低成本查找可用工具并建好目录 → 开发时控范围、阶段收尾把状态压到 60 行以内 → 项目做完只把实测有效、能跨项目复用的经验写进全局 → 装第三方扩展前先跑五步安全检查 → 用白名单脱敏同步到 Git，且提交署名用独立 Agent 身份、不碰用户本机全局 Git 配置。
+与其把几百行杂乱规则一次性塞进全局上下文，这个 Skill 提供了一套好维护、低消耗的日常工程习惯：平时只常驻极简的个人全局说明 → 新项目逐题聊清需求再低成本查找可用工具并建好目录 → 开发时控范围、用项目本地 `project-memory/` 按模块维护最新状态与 ≤40 行快照 → 项目做完只把实测有效、能跨项目复用的经验写进全局 → 装第三方扩展前先跑五步安全检查 → 用白名单脱敏同步到 Git，且提交署名用独立 Agent 身份、不碰用户本机全局 Git 配置。
 
 ## 三个核心原则
 
@@ -42,7 +42,7 @@ agent-co-evolution-skill/
         ├── references/
         │   ├── bootstrap-interview.md                # 1. 初建个人全局配置：逐题提问与模板
         │   ├── project-onboarding.md                 # 2. 新项目启动：逐题聊需求 + 低成本找现成工具
-        │   ├── scope-and-compaction.md               # 3. 日常开发：防需求跑偏与 ≤60 行状态快照
+        │   ├── scope-and-compaction.md               # 3. 日常开发：防需求跑偏与模块化 project-memory 压缩
         │   ├── retro-funnel.md                       # 4. 复盘与维护：只记实测通用经验 + 定期清理冗余规则
         │   ├── extension-security-audit.md           # 5. 安装前安检：第三方 Skill/MCP/Plugin 五步检查
         │   ├── memory-sync-and-git.md                # 6. 记忆备份：白名单脱敏同步与 Agent Git 署名
@@ -52,7 +52,7 @@ agent-co-evolution-skill/
         │   └── templates/
         │       ├── global-core.md                    # ≤70 行个人全局说明模板
         │       ├── projects-index.md                 # 脱敏过往项目索引模板
-        │       ├── standard-engineering/             # 标准工程骨架（AGENT_RULES.md + docs/*）
+        │       ├── standard-engineering/             # 标准工程骨架（AGENT_RULES.md + project-memory/ + docs/*）
         │       └── remote-ops-kb/                    # 远端运维知识库骨架（含 SKILL.md.tmpl）
         └── scripts/
             └── memory_sync_template.py               # 零依赖 Python 3 白名单同步、敏感词扫描与还原脚本
@@ -98,7 +98,7 @@ cp -r agent-co-evolution-skill/skills/agent-co-evolution ~/.gemini/config/skills
 
 - **从零建一套个人规则和项目索引**：「用 `agent-co-evolution` 逐个问我问题，帮我建好省 Token、安全的个人全局说明和项目索引。」
 - **新项目启动引导与找现成工具**：「用 `agent-co-evolution` 启动这个新项目：先聊清目标与技术栈，再帮我搜集并安检可用的 Skill/MCP，最后建好目录。」
-- **阶段收尾复盘与提炼经验**：「执行 `agent-co-evolution` 的里程碑复盘，压缩更新 `docs/state.md`，并评估哪些实测经验值得写进全局。」
+- **阶段收尾复盘与提炼经验**：「执行 `agent-co-evolution` 的里程碑复盘，更新 `project-memory/` 状态快照，并评估哪些实测经验值得写进全局。」
 - **编写或盲审单个 Skill**：「按 `agent-co-evolution` 的四维度清单和盲审流程，帮我检查并精简 `<skill-path>`。」
 - **安装第三方扩展前安检**：「先用 `agent-co-evolution` 的五步安全检查看下 `<仓库地址>`，确认无风险再让我批准安装。」
 

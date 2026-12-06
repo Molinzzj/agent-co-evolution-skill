@@ -10,7 +10,7 @@
 1. **项目目标与产出形式**：核心解决什么问题、最后交付什么（CLI / Web / 固件 / 库 / 运维知识库）？
 2. **技术栈与环境隔离**：语言、虚拟环境（Conda / venv / Docker / Node）与目标运行平台？
 3. **安全与保密边界**：是否涉及工作 NDA、硬件保密参数或敏感凭据？（决定是否启用严格防猜测与脱敏隔离）
-4. **文档复杂度档位**：轻量工具（单规则文件）还是标准工程（规则 + `docs/{spec,decisions,state}.md` + 自检脚本）？
+4. **文档复杂度档位**：轻量工具（单规则文件）还是标准工程（规则 + `<project-skills-dir>/project-memory/` + `docs/{spec,decisions}.md` + 自检脚本）？
 
 ## 阶段二：低成本找现成工具（两步过滤，不撑爆主上下文）
 
@@ -29,5 +29,7 @@
 
 ## 阶段四：最小作用域一键建好目录
 1. **默认装进项目本地，别污染全局**：项目专属规则、Skills 与 MCP 配置默认放进当前项目目录（如 `.agents/` 或 `.claude/`，别的项目 **0 Token 消耗**）；只有多个项目都能用得上的大型领域工具库，才打包成默认关闭的全局包。
-2. 按项目类型套用 [standard-engineering](../assets/templates/standard-engineering/AGENT_RULES.md) 或 [remote-ops-kb](../assets/templates/remote-ops-kb/AGENT_RULES.md) 模板（若套用 `remote-ops-kb`，记得将 `skills/ops-guide/SKILL.md.tmpl` 重命名为 `SKILL.md`）。
+2. 按项目类型套用 [standard-engineering](../assets/templates/standard-engineering/AGENT_RULES.md) 或 [remote-ops-kb](../assets/templates/remote-ops-kb/AGENT_RULES.md) 模板：
+   - 若套用 `standard-engineering`，将 `skills/project-memory/SKILL.md.tmpl`（及 `references/_template.md`）复制到对应 Agent 的项目 Skills 目录并重命名为 `SKILL.md`，再把 [gitignore.template](../assets/templates/standard-engineering/gitignore.template) 合并进目标项目 `.gitignore`（确保 `project-memory/` 默认仅本机留存）；
+   - 若套用 `remote-ops-kb`，同样将 `skills/ops-guide/SKILL.md.tmpl` 重命名为 `SKILL.md`。
 3. 在用户的 `projects-index.md` 里追加一条**严格脱敏**的项目索引记录。

@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Works with any Agent Skills-compatible coding agent (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, OpenCode). Optional sync script requires Python 3.10+ and Git."
 metadata:
   author: Molinzzj
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # 人机共同成长技能 (`agent-co-evolution`)
@@ -16,7 +16,7 @@ metadata:
 
 - 第一次建立极简个人全局规则（`≤ 70` 行）、协作习惯和过往项目索引；
 - 在空仓库或新项目启动时，逐题聊清需求、低成本查找工具并按最小作用域建好目录；
-- 开发中出现需求跑偏或方案二选一时控范围，或在阶段收尾把状态压缩到 `≤ 60` 行；
+- 开发中出现需求跑偏或方案二选一时控范围，用项目本地 `project-memory/` 维护模块化现状与状态快照；
 - 里程碑结束时做复盘，只把实测有效且通用的经验写进全局，或清理冗余老规则；
 - 新写、改造或用上下文隔离方式盲审单个 Skill 的质量与触发词边界；
 - 安装或更新任何第三方 Skill、MCP Server、Plugin、Hook 前做五步安全检查；
@@ -36,7 +36,7 @@ metadata:
 | :--- | :--- | :--- |
 | 第一次建立个人全局说明、沟通偏好和项目索引 | [references/bootstrap-interview.md](references/bootstrap-interview.md) | [global-core.md](assets/templates/global-core.md) |
 | 新建项目引导、逐题聊清需求与低成本找现成工具 | [references/project-onboarding.md](references/project-onboarding.md) | [standard-engineering/](assets/templates/standard-engineering/AGENT_RULES.md)、[remote-ops-kb/](assets/templates/remote-ops-kb/AGENT_RULES.md) |
-| 开发中需求跑偏防发散（Scope Guard）与状态快照压缩 | [references/scope-and-compaction.md](references/scope-and-compaction.md) | [docs/state.md](assets/templates/standard-engineering/docs/state.md) |
+| 开发中需求跑偏防发散（Scope Guard）与项目记忆压缩 | [references/scope-and-compaction.md](references/scope-and-compaction.md) | [project-memory/SKILL.md.tmpl](assets/templates/standard-engineering/skills/project-memory/SKILL.md.tmpl) |
 | 里程碑复盘、提炼跨项目通用经验与定期清理冗余规则 | [references/retro-funnel.md](references/retro-funnel.md) | [projects-index.md](assets/templates/projects-index.md) |
 | 新写、改造或独立盲审单个 Skill 的结构、密度与边界 | [references/skill-blind-review.md](references/skill-blind-review.md) | — |
 | 安装或更新任何第三方 Skill / MCP / Plugin / Hook 前 | [references/extension-security-audit.md](references/extension-security-audit.md) | — |
@@ -46,5 +46,5 @@ metadata:
 ## 脚本与验收
 
 - **备份与安全扫描**：可用零依赖脚本 `python scripts/memory_sync_template.py init-config --dir <repo>` 初始化配置，每次推送前必须运行 `python scripts/memory_sync_template.py scan` 并确认退出码为 `0`（零敏感命中）。
-- **文档与状态验收**：全局说明文件保持 `≤ 70` 行，阶段快照 `docs/state.md` 保持 `≤ 60` 行并附可核查文件路径或命令退出码；改全局文件前先展示摘要/diff 经用户批准。
+- **文档与状态验收**：全局说明文件保持 `≤ 70` 行，项目记忆 `SKILL.md` 顶部快照保持 `≤ 40` 行（兼容旧版 `docs/state.md` `≤ 60` 行）并附可核查文件路径或退出码；改全局文件前先展示摘要/diff 经用户批准。
 - **交付汇报格式**：按「已实测通过 / 未验证项 / 风险与待确认」如实汇报。
