@@ -36,6 +36,8 @@ agent-co-evolution-skill/
 ├── .claude-plugin/
 │   ├── marketplace.json                              # Claude Code plugin marketplace catalog
 │   └── plugin.json                                   # Claude Code plugin manifest
+├── hooks/
+│   └── hooks.json                                    # Optional SessionStart GitHub update-check hook
 └── skills/
     └── agent-co-evolution/
         ├── SKILL.md                                  # Entry router (agentskills.io compliant)
@@ -55,6 +57,7 @@ agent-co-evolution-skill/
         │       ├── standard-engineering/             # AGENT_RULES.md + project-memory/ (SKILL.md.tmpl) + docs/*
         │       └── remote-ops-kb/                    # Progressive ops KB starter (uses SKILL.md.tmpl)
         └── scripts/
+            ├── check_update.py                       # Throttled (6h) SessionStart GitHub update checker
             └── memory_sync_template.py               # Zero-dependency allowlist sync, secret scan & restore
 ```
 

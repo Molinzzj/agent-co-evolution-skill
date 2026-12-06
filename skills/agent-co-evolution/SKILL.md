@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Works with any Agent Skills-compatible coding agent (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, OpenCode). Optional sync script requires Python 3.10+ and Git."
 metadata:
   author: Molinzzj
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 # 人机共同成长技能 (`agent-co-evolution`)
@@ -46,5 +46,6 @@ metadata:
 ## 脚本与验收
 
 - **备份与安全扫描**：可用零依赖脚本 `python scripts/memory_sync_template.py init-config --dir <repo>` 初始化配置，每次推送前必须运行 `python scripts/memory_sync_template.py scan` 并确认退出码为 `0`（零敏感命中）。
+- **启动更新自检（可选）**：支持生命周期 Hooks 的客户端可通过 `hooks/hooks.json` 或 `python scripts/check_update.py` 在 `SessionStart` 每 6 小时检查一次 GitHub 更新，有新版或新提交时提示用户是否拉取。
 - **文档与状态验收**：全局说明文件保持 `≤ 70` 行，项目记忆 `SKILL.md` 顶部快照保持 `≤ 40` 行（兼容旧版 `docs/state.md` `≤ 60` 行）并附可核查文件路径或退出码；改全局文件前先展示摘要/diff 经用户批准。
 - **交付汇报格式**：按「已实测通过 / 未验证项 / 风险与待确认」如实汇报。

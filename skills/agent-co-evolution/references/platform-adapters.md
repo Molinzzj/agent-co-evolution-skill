@@ -24,3 +24,7 @@
    - **已有项目（按需动态指针）**：探测到项目存在 `<project-skills-dir>/project-memory/SKILL.md`、自定义项目记忆 Skill 或旧版 `docs/state.md` 时，只读取入口文件路径、最后修改时间、同级 `references/*.md` 篇数和精简 Git 状态（分支名与未提交改动数），注入 1 句约 40 Token 的动态指针提醒模型按需读取，**绝不预读或注入文件正文**；无记忆文件或普通对话目录静默跳过，零打扰。
 2. **对话流 0-Token 内联状态条（`PreInvocation` Hook）**
    - 读取平台会话日志中记录的真实上下文 Token 与缓存命中率，按「每轮用户提问步数」去重，仅在每轮首次调用模型前通过仅对用户可见的界面渲染字段（如 Antigravity 的 `metadata.user_markdown` 配合空 `systemMessage`）输出一行紧凑占用进度条，实现**模型侧 0 Token 消耗的实时上下文可视化**；当上下文占用达到阈值（如 ≥ 60%）时，同步提醒用户及时更新项目记忆或压缩上下文（如 `/compact`）。
+3. **GitHub 更新自检（`SessionStart` Hook）**
+   - 仓库已内置插件级 [hooks/hooks.json](../../../hooks/hooks.json) 与零依赖脚本 [check_update.py](../scripts/check_update.py)。
+   - **工作方式**：以本地时间缓存节流（默认每 `6` 小时最多联网一次，`2` 秒超时，离线/出错静默跳过且 `30` 分钟内不重试）；若为 Git 克隆目录则通过 `git ls-remote` 对比远端提交（本地领先时不误报），若为 `npx skills add` 或插件缓存目录则对比 GitHub `plugin.json` 版本号；检测到更新后按客户端格式注入 1 句短提示（Antigravity `injectSteps` / Claude Code `hookSpecificOutput`），让模型询问用户是否立即拉取。
+   - **手动接入全局 Hook**：如果是通过 `npx skills add` 或手动复制安装（不经过插件市场），可把 `python <skill-path>/scripts/check_update.py --target <skill-or-repo-path>` 挂进你自己的 `SessionStart` 钩子。

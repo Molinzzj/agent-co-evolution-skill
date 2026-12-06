@@ -36,6 +36,8 @@ agent-co-evolution-skill/
 ├── .claude-plugin/
 │   ├── marketplace.json                              # Claude Code 插件市场索引
 │   └── plugin.json                                   # Claude Code 插件元数据清单
+├── hooks/
+│   └── hooks.json                                    # 可选 SessionStart GitHub 更新自检钩子
 └── skills/
     └── agent-co-evolution/
         ├── SKILL.md                                  # 入口技能（符合 agentskills.io 规范）
@@ -55,6 +57,7 @@ agent-co-evolution-skill/
         │       ├── standard-engineering/             # 标准工程骨架（AGENT_RULES.md + project-memory/ (SKILL.md.tmpl) + docs/*）
         │       └── remote-ops-kb/                    # 远端运维知识库骨架（含 SKILL.md.tmpl）
         └── scripts/
+            ├── check_update.py                       # SessionStart 节流（6 小时）GitHub 更新自检脚本
             └── memory_sync_template.py               # 零依赖 Python 3.10+ 白名单同步、敏感词扫描与还原脚本
 ```
 

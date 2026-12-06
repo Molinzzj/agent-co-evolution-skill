@@ -6,13 +6,13 @@
   },
   "metadata": {
     "description": "Cross-agent human-agent co-evolution skill for AI coding assistants",
-    "version": "1.3.0"
+    "version": "1.4.0"
   },
   "plugins": [
     {
       "name": "agent-co-evolution",
       "description": "Cross-agent human-agent co-evolution workflow: token-efficient global rules, new project onboarding, scope guard, state compaction, milestone retros, pre-install security checks, and sanitized Git backup.",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "author": {
         "name": "Molinzzj"
       },
