@@ -7,8 +7,8 @@
 1. **运行时保持原生路径**：规则与技能继续留在各 Agent 原生目录，确保 100% 稳定加载，不依赖容易受系统权限限制的跨盘软链接。
 2. **独立镜像仓**：在独立文件夹维护 Git 仓库（镜像白名单中的核心规则、通用技能、项目索引与模板）。
 3. **本地黑名单绝不上云**：把个人真实域名、设备 IP、保密项目代号等专属敏感词写入已被 `.gitignore` 忽略的 `.sync-denylist.local`，由同步脚本在本地动态读取校验。
-4. **多维阻断扫描**：推送前自动运行 [memory_sync_template.py](../scripts/memory_sync_template.py) `scan`，覆盖常见 Token 前缀、私钥头、私有网段 IP、明文密码赋值及本地黑名单；输出**只报文件名与行号**，绝不回显敏感原文。
-5. **推送前人工确认**：必须确认扫描零命中并展示 `git diff --stat` 后，经用户确认才执行 `git push`。
+4. **多维阻断扫描**：推送前自动运行 [memory_sync_template.py](../scripts/memory_sync_template.py) `scan`，覆盖常见 Token 前缀（含 `sk-proj-` / `sk-ant-` 等）、私钥头、私有网段 IP（`10/8`、`172.16/12`、`192.168/16`、Tailscale CGNAT 与本地 IPv6）、明文密码赋值及本地黑名单；输出**只报文件名与行号**，绝不回显敏感原文。
+5. **推送前人工确认**：确认扫描零命中并查看脚本输出的 `git status --short` 与 `git diff --stat` 后，经用户确认才执行 `git push`（首次可用 `sync --dry-run` 预览）。
 
 ## 二、 不污染用户配置的 Agent Git 提交归属
 

@@ -9,7 +9,7 @@ Instead of stuffing monolithic rules into every prompt, this skill sets up a pra
 ## Three Core Principles
 
 1. **Economy (Token Discipline)** — Progressive disclosure (`SKILL.md` index + on-demand `references/*.md`), targeted searches over whole-file reads, and project-local installations by default.
-2. **Security (Zero Leakage & Supply-Chain Check)** — Zero plaintext secrets, local-only `.sync-denylist.local`, and mandatory 5-step security checks before installing any third-party Skill, MCP server, or Plugin.
+2. **Security (Zero Leakage & Supply-Chain Check)** — Zero plaintext secrets, local-only `.sync-denylist.local`, and mandatory 5-step security checks before installing any third-party Skill, MCP server, Plugin, or Hook.
 3. **Quality (Verified Reusability)** — Only lessons proven through real execution and cross-project reuse are added to global rules, always with user diff approval.
 
 ## Co-Evolution Workflow
@@ -40,14 +40,14 @@ agent-co-evolution-skill/
     └── agent-co-evolution/
         ├── SKILL.md                                  # Entry router (agentskills.io compliant)
         ├── references/
-        │   ├── bootstrap-interview.md                # 1. One-by-one personal config setup
-        │   ├── project-onboarding.md                 # 2. Project interview & 3-step capability lookup
-        │   ├── scope-and-compaction.md               # 3. Scope guard & modular project-memory compaction
-        │   ├── retro-funnel.md                       # 4. 3-step lesson review & rule cleanup
-        │   ├── extension-security-audit.md           # 5. Pre-install 5-step security check
-        │   ├── memory-sync-and-git.md                # 6. Allowlist sync, denylist scan & Agent Git attribution
-        │   ├── platform-adapters.md                  # 7. Path mapping for 6 major AI coding agents + hooks
-        │   └── skill-blind-review.md                 # 8. Single-skill authoring & context-isolated blind review
+        │   ├── bootstrap-interview.md                # One-by-one personal config setup
+        │   ├── project-onboarding.md                 # Project interview & 3-step capability lookup
+        │   ├── scope-and-compaction.md               # Scope guard & modular project-memory compaction
+        │   ├── retro-funnel.md                       # 3-step lesson review & rule cleanup
+        │   ├── extension-security-audit.md           # Pre-install 5-step security check
+        │   ├── memory-sync-and-git.md                # Allowlist sync, denylist scan & Agent Git attribution
+        │   ├── platform-adapters.md                  # Path mapping for 6 major AI coding agents + hooks
+        │   └── skill-blind-review.md                 # Single-skill authoring & context-isolated blind review
         ├── assets/
         │   └── templates/
         │       ├── global-core.md                    # <=70-line personal rules starter
@@ -73,9 +73,11 @@ npx skills add Molinzzj/agent-co-evolution-skill
 /plugin install agent-co-evolution@agent-co-evolution-skill
 ```
 
+> **Note**: References and starter templates under `skills/agent-co-evolution/` are written in Simplified Chinese; modern coding agents apply them natively regardless of your project language.
+
 ### Manual Copy Across Agents
 
-Copy or symlink `skills/agent-co-evolution/` into your agent's global or project skills folder (see [Platform Adapters](skills/agent-co-evolution/references/platform-adapters.md) for full details):
+Copy or symlink `skills/agent-co-evolution/` into your agent's global or project skills folder (see [Platform Adapters](skills/agent-co-evolution/references/platform-adapters.md) for full details; manual trigger syntax depends on your client version):
 
 | Agent | Global Skills Path | Project Skills Path | Manual Trigger |
 | :--- | :--- | :--- | :--- |

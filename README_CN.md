@@ -40,22 +40,22 @@ agent-co-evolution-skill/
     └── agent-co-evolution/
         ├── SKILL.md                                  # 入口技能（符合 agentskills.io 规范）
         ├── references/
-        │   ├── bootstrap-interview.md                # 1. 初建个人全局配置：逐题提问与模板
-        │   ├── project-onboarding.md                 # 2. 新项目启动：逐题聊需求 + 低成本找现成工具
-        │   ├── scope-and-compaction.md               # 3. 日常开发：防需求跑偏与模块化 project-memory 压缩
-        │   ├── retro-funnel.md                       # 4. 复盘与维护：只记实测通用经验 + 定期清理冗余规则
-        │   ├── extension-security-audit.md           # 5. 安装前安检：第三方 Skill/MCP/Plugin 五步检查
-        │   ├── memory-sync-and-git.md                # 6. 记忆备份：白名单脱敏同步与 Agent Git 署名
-        │   ├── platform-adapters.md                  # 7. 跨平台适配：6 大 Agent 路径映射与可选 Hook 说明
-        │   └── skill-blind-review.md                 # 8. 单 Skill 编写、瘦身与上下文隔离独立盲审
+        │   ├── bootstrap-interview.md                # 初建个人全局配置：逐题提问与模板
+        │   ├── project-onboarding.md                 # 新项目启动：逐题聊需求 + 低成本找现成工具
+        │   ├── scope-and-compaction.md               # 日常开发：防需求跑偏与模块化 project-memory 压缩
+        │   ├── retro-funnel.md                       # 复盘与维护：只记实测通用经验 + 定期清理冗余规则
+        │   ├── extension-security-audit.md           # 安装前安检：第三方 Skill/MCP/Plugin/Hook 五步检查
+        │   ├── memory-sync-and-git.md                # 记忆备份：白名单脱敏同步与 Agent Git 署名
+        │   ├── platform-adapters.md                  # 跨平台适配：6 大 Agent 路径映射与可选 Hook 说明
+        │   └── skill-blind-review.md                 # 单 Skill 编写、瘦身与上下文隔离独立盲审
         ├── assets/
         │   └── templates/
         │       ├── global-core.md                    # ≤70 行个人全局说明模板
         │       ├── projects-index.md                 # 脱敏过往项目索引模板
-        │       ├── standard-engineering/             # 标准工程骨架（AGENT_RULES.md + project-memory/ + docs/*）
+        │       ├── standard-engineering/             # 标准工程骨架（AGENT_RULES.md + project-memory/ (SKILL.md.tmpl) + docs/*）
         │       └── remote-ops-kb/                    # 远端运维知识库骨架（含 SKILL.md.tmpl）
         └── scripts/
-            └── memory_sync_template.py               # 零依赖 Python 3 白名单同步、敏感词扫描与还原脚本
+            └── memory_sync_template.py               # 零依赖 Python 3.10+ 白名单同步、敏感词扫描与还原脚本
 ```
 
 ## 跨 Agent 安装指南
@@ -75,7 +75,7 @@ npx skills add Molinzzj/agent-co-evolution-skill
 
 ### 手动复制安装
 
-将 `skills/agent-co-evolution/` 复制到你使用的 Agent 全局或项目技能目录即可生效（详细路径与可选 Hook 见 [跨平台适配指南](skills/agent-co-evolution/references/platform-adapters.md)）：
+将 `skills/agent-co-evolution/` 复制到你使用的 Agent 全局或项目技能目录即可生效（详细路径与可选 Hook 见 [跨平台适配指南](skills/agent-co-evolution/references/platform-adapters.md)，手动触发语法以各客户端实际版本为准）：
 
 | Agent 平台 | 全局 Skills 路径 | 项目级 Skills 路径 | 手动触发方式 |
 | :--- | :--- | :--- | :--- |
