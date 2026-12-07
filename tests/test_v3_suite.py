@@ -969,7 +969,9 @@ class TestCoEvolutionV3(unittest.TestCase):
         wb = next(h for h in det["hosts"] if h["host"] == "workbuddy-desktop")
         self.assertEqual(wb["projection_mode"], "reference")
         self.assertIsNone(wb["global_rule_path"])
-        self.assertEqual(Path(wb["host_memory_path"]), memory_md)
+        # Resolve before comparing: on Windows CI `%TEMP%` comes back as an 8.3 short path
+        # (`RUNNER~1`) while `detect` reports the resolved form. Same file, different spelling.
+        self.assertEqual(Path(wb["host_memory_path"]).resolve(), memory_md.resolve())
         # Visible, not write-targeted: detect reports the file it will never touch
         self.assertTrue(wb["global_rule_exists"])
         self.assertFalse(wb["has_managed_block"])
@@ -984,7 +986,7 @@ class TestCoEvolutionV3(unittest.TestCase):
         manifest = json.loads((self.brain / "manifest.json").read_text(encoding="utf-8"))
         record = next(r for r in manifest["managed_files"] if r["host"] == "workbuddy-desktop")
         self.assertEqual(record["mode"], "reference")
-        self.assertEqual(Path(record["path"]), self.brain / "profile.md")
+        self.assertEqual(Path(record["path"]).resolve(), (self.brain / "profile.md").resolve())
         self.assertFalse((self.fake_home / ".workbuddy" / "skills").exists())
 
         # Project-level scaffolding leaves the workspace memory file absent
