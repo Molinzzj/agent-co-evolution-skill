@@ -1,14 +1,16 @@
-"""Workspace & project-memory probe for co-evo-memory and SessionStart hooks.
+"""Workspace & canonical brain probe for co-evo-memory and SessionStart hooks (v3.0).
 
-Zero-dependency Python 3.10+ script that checks whether a workspace is:
-- a brand-new/empty project ready for co-evo-init, or
-- an existing project with project-memory / ops-guide / host memory / docs/state.md.
-Only reads directory metadata and entry mtimes; never reads memory file bodies.
+Zero-dependency Python 3.10+ script that checks:
+- Whether a workspace is empty/new (ready for co-evo-init), or
+- Has canonical <repo>/.co-evo/state.md, legacy v2 project-memory/SKILL.md, host memory, or docs/state.md
+- Whether personal ~/.co-evo/profile.md drifted from its last host projection
+Only reads metadata/hashes; never injects memory file bodies.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -19,6 +21,7 @@ from typing import Any
 from urllib.parse import unquote, urlparse
 
 INIT_OR_OPTOUT_MARKERS = {
+    ".co-evo",
     "gemini.md",
     "claude.md",
     "agents.md",
@@ -84,6 +87,7 @@ def get_excluded_roots() -> set[Path]:
     home = Path.home()
     candidates = [
         home,
+        home / ".co-evo",
         home / ".gemini",
         home / ".gemini" / "antigravity" / "scratch",
         home / ".claude",
@@ -118,22 +122,25 @@ def is_brand_new_workspace(workspace: Path) -> bool:
     return all(name in BENIGN_METADATA_NAMES for name in lower_names)
 
 
-def _count_ref_files(skill_dir: Path) -> int:
-    refs_dir = skill_dir / "references"
-    if not refs_dir.is_dir():
+def _count_md_files(directory: Path) -> int:
+    if not directory.is_dir():
         return 0
     try:
-        return sum(1 for p in refs_dir.glob("*.md") if p.is_file() and not p.name.startswith("_"))
+        return sum(1 for p in directory.glob("*.md") if p.is_file() and not p.name.startswith("_"))
     except OSError:
         return 0
 
 
 def find_project_memory(workspace: Path) -> tuple[str, Path, int] | None:
     """Locate project memory entry by priority without reading file content."""
+    v3_state = workspace / ".co-evo" / "state.md"
+    if v3_state.is_file():
+        return ("co-evo-v3", v3_state, _count_md_files(workspace / ".co-evo" / "modules"))
+
     for base in SKILL_DIRS:
         pm = workspace / base / "skills" / "project-memory" / "SKILL.md"
         if pm.is_file():
-            return ("project-memory", pm, _count_ref_files(pm.parent))
+            return ("project-memory", pm, _count_md_files(pm.parent / "references"))
 
     for base in SKILL_DIRS:
         skills_root = workspace / base / "skills"
@@ -146,7 +153,7 @@ def find_project_memory(workspace: Path) -> tuple[str, Path, int] | None:
                 smd = sub / "SKILL.md"
                 refs_dir = sub / "references"
                 if smd.is_file() and refs_dir.is_dir() and any(refs_dir.glob("*.md")):
-                    return ("project-skill", smd, _count_ref_files(sub))
+                    return ("project-skill", smd, _count_md_files(refs_dir))
         except OSError:
             continue
 
@@ -158,6 +165,33 @@ def find_project_memory(workspace: Path) -> tuple[str, Path, int] | None:
     if legacy_state.is_file():
         return ("legacy-state", legacy_state, 0)
 
+    return None
+
+
+def check_personal_brain_drift(brain_dir: Path | None = None) -> str | None:
+    """Compare ~/.co-evo/profile.md hash against manifest.json without injecting file contents."""
+    if brain_dir is None:
+        env_dir = os.environ.get("CO_EVO_HOME", "").strip()
+        b = Path(env_dir).expanduser().resolve() if env_dir else (Path.home() / ".co-evo").resolve()
+    else:
+        b = brain_dir.expanduser().resolve()
+
+    manifest_path = b / "manifest.json"
+    profile_path = b / "profile.md"
+    if not manifest_path.is_file() or not profile_path.is_file():
+        return None
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8", errors="replace"))
+        recorded_sha = str(manifest.get("profile_sha256") or "")
+        current_text = profile_path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+        current_sha = hashlib.sha256(current_text.encode("utf-8")).hexdigest()
+        if recorded_sha and current_sha != recorded_sha:
+            return (
+                "[Personal Brain] ~/.co-evo/profile.md changed since last host projection. "
+                "Run brain_engine.py project --hosts auto to refresh all AI hosts."
+            )
+    except Exception:
+        return None
     return None
 
 
@@ -211,58 +245,81 @@ def get_git_summary(workspace: Path) -> str | None:
         return None
 
 
-def probe_workspace(workspace: Path, *, include_git: bool = True) -> dict[str, Any]:
+def probe_workspace(
+    workspace: Path,
+    *,
+    include_git: bool = True,
+    brain_dir: Path | None = None,
+    check_brain: bool = True,
+) -> dict[str, Any]:
     """Probe workspace status and return structured result with concise prompt message."""
+    drift_notice = check_personal_brain_drift(brain_dir) if check_brain else None
+
     try:
         resolved = workspace.resolve()
     except Exception:
-        return {"status": "excluded", "workspace": str(workspace), "message": None, "details": {}}
+        return {"status": "excluded", "workspace": str(workspace), "message": drift_notice, "details": {}}
 
     if not resolved.is_dir() or resolved == resolved.parent or resolved in get_excluded_roots():
-        return {"status": "excluded", "workspace": str(resolved), "message": None, "details": {}}
+        return {"status": "excluded", "workspace": str(resolved), "message": drift_notice, "details": {}}
 
     if is_brand_new_workspace(resolved):
-        msg = (
-            f"[co-evo-init] Detected empty/new workspace ({resolved.name}). "
-            "Offer a concise default project setup proposal (skip immediately if user wants a quick/minimal test "
-            "and mention `.agent-no-init`)."
-        )
+        parts = [
+            f"[co-evo-init] Empty/new workspace ({resolved.name}). "
+            "Offer a concise 1-turn default setup proposal (skip immediately if user wants a quick test and mention `.agent-no-init`)."
+        ]
+        if drift_notice:
+            parts.append(drift_notice)
         return {
             "status": "new_workspace",
             "workspace": str(resolved),
-            "message": msg,
-            "details": {},
+            "message": "\n".join(parts),
+            "details": {"brain_drift": bool(drift_notice)},
         }
 
     found = find_project_memory(resolved)
     if found is None:
-        return {"status": "none", "workspace": str(resolved), "message": None, "details": {}}
+        return {
+            "status": "none",
+            "workspace": str(resolved),
+            "message": drift_notice,
+            "details": {"brain_drift": bool(drift_notice)},
+        }
 
-    kind, entry_path, ref_count = found
+    kind, entry_path, mod_count = found
     try:
         rel_path = entry_path.relative_to(resolved).as_posix()
         mtime = datetime.fromtimestamp(entry_path.stat().st_mtime).strftime("%Y-%m-%d %H:%M")
     except OSError:
-        return {"status": "none", "workspace": str(resolved), "message": None, "details": {}}
+        return {"status": "none", "workspace": str(resolved), "message": drift_notice, "details": {}}
 
     git_summary = get_git_summary(resolved) if include_git else None
     git_part = f" | Git: {git_summary}" if git_summary else ""
 
-    if kind in ("project-memory", "project-skill"):
+    if kind == "co-evo-v3":
         msg = (
-            f"[Project Memory] 入口: {rel_path} (更新于 {mtime}, 模块档案 {ref_count} 篇){git_part}. "
-            "涉及本项目任务时按需读取入口与命中的单个 references/<module>.md，严禁全量读取 references/。"
+            f"[Project Memory] Entry: {rel_path} (updated {mtime}, {mod_count} module(s)){git_part}. "
+            "Read entry and ONLY the single matched .co-evo/modules/<module>.md on demand."
+        )
+    elif kind in ("project-memory", "project-skill"):
+        hint = " (run co-evo-evolve to migrate to cross-AI .co-evo/)" if kind == "project-memory" else ""
+        msg = (
+            f"[Project Memory] Entry: {rel_path} (updated {mtime}, {mod_count} module(s)){git_part}. "
+            f"Read entry and ONLY the single matched references/<module>.md on demand{hint}."
         )
     elif kind == "workbuddy-memory":
         msg = (
-            f"[Project Memory] 入口: {rel_path} (更新于 {mtime}){git_part}. "
-            "涉及本项目任务时按需读取该原生工作区记忆。"
+            f"[Project Memory] Entry: {rel_path} (updated {mtime}){git_part}. "
+            "Read this host-native workspace memory on demand."
         )
     else:
         msg = (
-            f"[Project Memory] 入口: {rel_path} (更新于 {mtime}){git_part}. "
-            "涉及本项目任务时按需读取（需要模块化管理时可用 co-evo-memory 升级为 project-memory/）。"
+            f"[Project Memory] Legacy entry: {rel_path} (updated {mtime}){git_part}. "
+            "Read on demand (run co-evo-evolve to upgrade to modular .co-evo/)."
         )
+
+    if drift_notice:
+        msg = f"{msg}\n{drift_notice}"
 
     return {
         "status": "project_memory",
@@ -272,8 +329,10 @@ def probe_workspace(workspace: Path, *, include_git: bool = True) -> dict[str, A
             "kind": kind,
             "entry": rel_path,
             "mtime": mtime,
-            "ref_count": ref_count,
+            "module_count": mod_count,
+            "ref_count": mod_count,
             "git": git_summary,
+            "brain_drift": bool(drift_notice),
         },
     }
 
@@ -311,8 +370,9 @@ def extract_workspace_from_payload(payload: dict[str, Any] | None) -> Path | Non
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Probe workspace for onboarding or project-memory pointers.")
+    parser = argparse.ArgumentParser(description="Probe workspace for onboarding, .co-evo/ pointers, or personal brain drift.")
     parser.add_argument("--workspace", type=Path, default=None, help="Workspace directory to probe")
+    parser.add_argument("--brain", type=Path, default=None, help="Optional personal brain dir (~/.co-evo)")
     parser.add_argument(
         "--format",
         choices=("auto", "agy", "claude", "text", "json"),
@@ -320,6 +380,7 @@ def main(argv: list[str] | None = None) -> int:
         help="Output format",
     )
     parser.add_argument("--no-git", action="store_true", help="Skip git branch/dirty check")
+    parser.add_argument("--no-brain-check", action="store_true", help="Skip personal brain drift check")
     args = parser.parse_args(argv)
 
     stdin_payload: dict[str, Any] | None = None
@@ -335,7 +396,12 @@ def main(argv: list[str] | None = None) -> int:
 
     target = args.workspace or extract_workspace_from_payload(stdin_payload) or Path.cwd()
     out_fmt = _detect_format(args.format, stdin_payload)
-    result = probe_workspace(target, include_git=not args.no_git)
+    result = probe_workspace(
+        target,
+        include_git=not args.no_git,
+        brain_dir=args.brain,
+        check_brain=not args.no_brain_check,
+    )
     msg = result.get("message")
 
     if out_fmt == "json":

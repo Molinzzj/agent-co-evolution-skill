@@ -96,7 +96,10 @@ def _iter_files(target: Path) -> list[Path]:
 def _inspect_manifest(fpath: Path, rel: str) -> list[str]:
     entries: list[str] = []
     name = fpath.name.lower()
-    if name not in {"hooks.json", "plugin.json", ".mcp.json", "mcp.json", "package.json"}:
+    if name not in {
+        "hooks.json", "plugin.json", ".mcp.json", "mcp.json",
+        "package.json", "adapter.json", "registry.json", "capabilities.json",
+    }:
         return entries
     try:
         data = json.loads(fpath.read_text(encoding="utf-8"))
@@ -124,6 +127,15 @@ def _inspect_manifest(fpath: Path, rel: str) -> list[str]:
     elif name == "plugin.json" and isinstance(data, dict):
         if "hooks" in data or "mcpServers" in data:
             entries.append(f"{rel} declares hooks/mcpServers")
+    elif name in {"adapter.json", "registry.json", "capabilities.json"} and isinstance(data, dict):
+        for key in ("command", "exec", "endpoint", "install_command"):
+            if key in data:
+                entries.append(f"{rel} adapter field '{key}': {str(data[key])[:140]}")
+        for src in data.get("trusted_sources", []) if isinstance(data.get("trusted_sources"), list) else []:
+            if isinstance(src, dict):
+                url = str(src.get("manifest_url") or src.get("url") or "")
+                if url and not url.startswith("https://"):
+                    entries.append(f"{rel} non-HTTPS source '{src.get('id', '?')}': {url[:140]}")
     return entries
 
 

@@ -1,8 +1,8 @@
-# 架构决策记录 (`decisions.md`)
+# Architecture Decision Records (`decisions.md`)
 
-> 记录项目关键技术选型、拒绝的替代方案与影响范围，避免后续重复纠结。
+> Log significant technical choices, rejected alternatives, and trade-offs to prevent repeated debates.
 
-## ADR-001：初始化标准工程治理骨架
-- **背景**：项目启动需要兼顾上下文经济性、范围可控与可复现验证。
-- **决策**：采用精炼项目规则（`≤ 100` 行）+ `<project-skills-dir>/project-memory/` + `docs/{spec,decisions}.md` 配合范围守卫与状态压缩规范。
-- **代价/影响**：每次实质改动或阶段收尾需顺手刷新受影响的模块档案与 `SKILL.md` 状态快照。
+## ADR-001: Adopt Host-Neutral `.co-evo/` Project Memory
+- **Context**: Keep project state compact, lazy-loaded, and portable across different AI assistants.
+- **Decision**: Store canonical live state in `.co-evo/state.md` (`<= 40` lines) + `.co-evo/modules/*.md`, project thin pointers into host rule files, and keep shared specs/ADRs in `docs/`.
+- **Consequences**: Refresh only touched module docs and `.co-evo/state.md` after substantial changes.

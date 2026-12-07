@@ -189,14 +189,14 @@ def _format_notice(
     if mode == "git":
         dirty_text = "clean" if dirty_count == 0 else f"{dirty_count} uncommitted"
         return (
-            f"[Skill Update] GitHub 远端 {repo_slug} 有更新 "
-            f"(本地 {local_ref[:7]} -> 远端 {remote_ref[:7]}, {dirty_text}). "
-            f'请在回复开头简要提示用户是否拉取更新（git -C "{target}" pull）。'
+            f"[Skill Update] {repo_slug} has newer commits on GitHub "
+            f"(local {local_ref[:7]} -> remote {remote_ref[:7]}, {dirty_text}). "
+            f'Briefly ask the user whether to pull (git -C "{target}" pull).'
         )
     return (
-        f"[Skill Update] GitHub 上 {repo_slug} 已发布新版本 "
-        f"(当前 v{local_ref} -> 最新 v{remote_ref}). "
-        f"请在回复开头简要提示用户是否更新（例如 npx skills add {repo_slug} 或 /plugin update）。"
+        f"[Skill Update] {repo_slug} has a newer release on GitHub "
+        f"(local v{local_ref} -> latest v{remote_ref}). "
+        f"Briefly ask the user whether to update (e.g. npx skills add {repo_slug} or /plugin update)."
     )
 
 

@@ -1,27 +1,23 @@
 ---
 name: project-memory
-description: "<项目名称>最新状态与模块索引；涉及本项目开发、排障或变更后按需读取与同步。"
+description: "<project-name> live state snapshot and module index (legacy v2.0 skill layout)."
 ---
 
-# `<项目名称>` 项目记忆
+# `<project-name>` Project Memory (Legacy Skill Layout)
 
-> 严守零明文红线：不记录密码、Token、API Key、私钥、真实个人域名、内网/VPN IP 或保密参数；只记 `.env` 路径与变量名。
+> Zero plaintext secrets: never store passwords, tokens, API keys, private keys, or private IPs.
 
-## 当前状态快照（≤ 40 行）
-- **当前阶段**：P0 初始化（已完成）
-- **最近改动**：完成项目骨架与规则初始化（证据：`docs/spec.md`）
-- **进行中 / 下一步**：确认 `docs/spec.md` 中的首批 `AC-` 验收标准并开始实施
-- **阻塞项**：无
-- **关键决策**：ADR-001 初始化标准工程治理骨架
-- **最近自检**：YYYY-MM-DD | `<待配置>` | 初始化建档
+## Snapshot (<= 40 lines)
+- **Phase**: P0 Initialized
+- **Recent Verified Change**: Scaffolded legacy project-memory skill layout
+- **In Progress / Next**: Confirm initial acceptance criteria and start work
+- **Blockers**: None
+- **Key Decisions**: ADR-001 Initialized workspace skeleton
+- **Last Self-Check**: YYYY-MM-DD | `<test-command>` | Initialized
 
-## 模块索引表
-> 每次只按需读取命中的单个 `references/<module>.md`，严禁全量读取 `references/`。
+## Module Index
+> Read ONLY the single `references/<module>.md` matched by the current task. Never preload `references/`.
 
-| 模块 | 核心职责 | 入口路径 / 关键位置 | 详细档案 |
+| Module | Responsibility | Key Entry / Location | Detail File |
 | :--- | :--- | :--- | :--- |
-| `<module>` | `<一句话职责>` | `<src/module 或端口>` | [references/_template.md](references/_template.md) |
-
-## 同步约定
-- 完成实质改动（新功能、架构/接口/配置变更或阶段收尾）后，只更新受影响的 `references/<module>.md`（覆写为最新真相）并刷新上方状态快照与索引表；
-- 重大技术取舍按 ADR 追加到 `docs/decisions.md`，此处仅保留 `ADR-xxx` 一句话结论。
+| `<module>` | `<one-line role>` | `<src/module or port>` | [references/_template.md](references/_template.md) |

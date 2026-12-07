@@ -1,8 +1,9 @@
-"""Unified SessionStart hook for agent-co-evolution-skill.
+"""Unified SessionStart hook for agent-co-evolution-skill (v3.0).
 
 Combines:
-1. Workspace & project-memory probing (skills/co-evo-memory/scripts/session_probe.py)
+1. Workspace & personal brain drift probe (skills/co-evo-memory/scripts/session_probe.py)
 2. Throttled 6h GitHub update check (skills/co-evo-sync/scripts/check_update.py)
+3. Throttled 14-day Capability Radar check (skills/co-evo-evolve/scripts/capability_radar.py)
 
 Zero-dependency Python 3.10+. Never throws uncaught exceptions in hook mode.
 """
@@ -61,10 +62,12 @@ def _detect_format(fmt: str, stdin_payload: dict[str, Any] | None) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="SessionStart workspace probe and update checker.")
+    parser = argparse.ArgumentParser(description="SessionStart workspace probe, update checker, and capability radar.")
     parser.add_argument("--workspace", type=Path, default=None, help="Explicit workspace path")
+    parser.add_argument("--brain", type=Path, default=None, help="Optional personal brain dir (~/.co-evo)")
     parser.add_argument("--format", choices=("auto", "agy", "claude", "text"), default="auto", help="Output format")
     parser.add_argument("--no-update", action="store_true", help="Skip GitHub update check")
+    parser.add_argument("--no-radar", action="store_true", help="Skip 14-day throttled Capability Radar check")
     args = parser.parse_args(argv)
 
     stdin_payload: dict[str, Any] | None = None
@@ -89,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
     if probe_mod is not None:
         workspace = args.workspace or probe_mod.extract_workspace_from_payload(stdin_payload) or Path.cwd()
         try:
-            probe_res = probe_mod.probe_workspace(workspace)
+            probe_res = probe_mod.probe_workspace(workspace, brain_dir=args.brain)
             p_msg = probe_res.get("message") if isinstance(probe_res, dict) else None
             if isinstance(p_msg, str) and p_msg.strip():
                 messages.append(p_msg.strip())
@@ -107,6 +110,21 @@ def main(argv: list[str] | None = None) -> int:
                 u_msg = upd_res.get("message") if isinstance(upd_res, dict) else None
                 if isinstance(u_msg, str) and u_msg.strip():
                     messages.append(u_msg.strip())
+            except Exception:
+                pass
+
+    if not args.no_radar:
+        radar_mod = _load_module(
+            "co_evo_capability_radar",
+            plugin_root / "skills" / "co-evo-evolve" / "scripts" / "capability_radar.py",
+        )
+        if radar_mod is not None:
+            try:
+                # Non-blocking offline cache/TTL read so SessionStart never stalls on network I/O
+                radar_res = radar_mod.check_radar(brain=args.brain, offline=True)
+                r_msg = radar_res.get("message") if isinstance(radar_res, dict) else None
+                if isinstance(r_msg, str) and r_msg.strip():
+                    messages.append(r_msg.strip())
             except Exception:
                 pass
 

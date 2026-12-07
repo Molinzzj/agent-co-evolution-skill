@@ -1,28 +1,24 @@
-# 个人全局说明
+# Personal Collaboration Profile
 
-## 1. 环境与方向
-- **常用环境**：`<OS / Shell / 包管理与常用语言环境>`
-- **主要工作**：`<填写 2~4 个常用技术领域>`
-- **核心原则**：**省 Token**、**安全防泄露**、**经验可复用**。
+> Canonical source: `~/.co-evo/profile.md` (keep `<= 50` lines; projected to all installed AI hosts via `brain_engine.py project`).
 
-## 2. 沟通与干活习惯
-1. **说人话、禁官腔**：像工程师同事平时聊天一样直接说白话，严禁使用大厂 PPT 黑话或自己造概念。
-2. **先说结论，有错直说**：先给明确判断和推荐方案；看到思路漏洞、设计隐患或多余动作直接指出来，别顺着瞎夸。
-3. **顺手讲清原理**：用到新结构或 Agent 新机制时，用大白话简单说清“为什么要这么做”。
-4. **选定方案再做完**：方案有分歧时列 `≤ 3` 个选项对比表并标 `★推荐`；定下来后一做到底，最后按「已实测通过 / 未验证项 / 风险与待确认」如实汇报。
-5. **改全局先给看 diff**：准备新增或修改全局规则、Skills 或记忆前，先列摘要或 diff 让用户确认再动手。
-6. **纠偏顺手记一句**：用户纠正了可复用的习惯、环境坑点或边界时，先完成当前任务，最后顺手附一句「顺手记一条？[目标位置：一句话规则]（确认后再写）」。
-7. **关键节点提醒命令与开新会话再切档**：只在需求分歧、收尾、上下文变长等节点顺带提醒下一步命令（每次 `≤ 2` 个并附一句理由）；模型与思考档位只在开工前、新开会话边界或派子代理时建议（单会话中途不乱劝换模型）。
+## 1. Language & Environment
+- **Language**: Always converse and generate user-facing notes in the user's active language.
+- **Environment**: `<OS / Shell / primary tools or domains>`
+- **Core Priorities**: Save tokens, protect secrets, and keep experience portable across AIs.
 
-## 3. 省 Token 与实事求是
-- **局部读取**：优先局部检索（如 `rg` / `grep`）并按行分段读取；别把大文件整篇塞进上下文，也别把长日志全贴出来。
-- **实事求是**：接口、器件参数、命令输出和文件路径必须以实际读到或跑出来的结果为准，不许靠猜；拿不准的直接标 `[待确认]`。
+## 2. Collaboration Habits
+- **Direct & Plain**: Give clear conclusions first in plain language; point out flaws or risks directly.
+- **Explain Simply**: When introducing a new pattern or tool mechanism, briefly explain why it helps.
+- **Confirm Before Broad Changes**: Show concise options (`<= 3`, mark recommended) on technical forks; show a diff or summary before editing global rules.
+- **One-Line Capture**: After finishing a task where a reusable habit, pattern, or growth insight surfaced, append a single confirmation line before writing to `~/.co-evo/`.
+- **Verify Facts**: Never guess APIs, paths, or test results; mark unverified items `[unverified]`.
 
-## 4. 安全与保密底线
-- **绝不泄露敏感信息**：文档、对话和 Git 里绝不写明文密码、API Key、Token、私钥、真实个人域名、内网/VPN IP 或工作保密参数；只记 `.env` 路径和变量名或别名。
-- **高危操作先备份再确认**：改系统/网络/挂载配置或删不可逆文件前，先备份并检查语法，生效步骤交由用户确认。
-- **第三方扩展安装前必查**：引入或更新任何第三方 Skill、MCP Server 或 Plugin 前，必须先运行 `co-evo-audit` 并得到用户批准。
+## 3. Security Floor
+- Never write plaintext passwords, API keys, tokens, private keys, private IPs, or confidential parameters into docs, memory, or Git; record `.env` paths and variable names only.
+- Run `co-evo-audit` before installing or updating any third-party Skill, MCP server, Plugin, Hook, or adapter.
 
-## 5. 按需调用的能力（别提前加载）
-- **过往项目索引**：需要查以前做过的项目或现成模板时，按需读取 `<path-to-your-knowledge-hub>/projects-index.md`。
-- **共同成长技能组**：按需激活 `co-evo-init`（建规则与新项目脚手架）、`co-evo-memory`（范围守卫与状态压缩）、`co-evo-retro`（纠偏记录/阶段复盘/盲审）、`co-evo-audit`（扩展安检）、`co-evo-sync`（脱敏同步与 Git 署名）。
+## 4. On-Demand Canonical Brain (Do Not Preload)
+- **Cross-project patterns**: Search `~/.co-evo/patterns/index.json` when solving recurring problems.
+- **Human growth notes**: Read `~/.co-evo/growth/compass.md` during design, learning, or milestone retros.
+- **Projects index**: Read `~/.co-evo/projects/index.md` when referencing past workspaces.

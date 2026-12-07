@@ -1,63 +1,63 @@
-# 单 Skill 编写、改造与独立盲审
+# Single-Skill Authoring & Isolated Blind Review
 
-当用户想**新写一个 Skill、改造/瘦身旧 Skill、质检单个 Skill 质量，或把外部资料改写成干净的 Skill** 时按需读取本篇。
+Read this reference on demand when authoring a new Skill, slimming down an existing Skill, or rewriting external ideas into a clean Skill.
 
-> **边界提示**：如果是直接安装或引入现成的第三方 Skill / MCP / Plugin 文件或脚本，请直接调用 `co-evo-audit` 做安全检查；如果只是吸收外部思路自己重写，才走本流程并照样防范提示词注入。
-
----
-
-## 一、 四维度质量评审清单
-
-### 1. 结构与触发
-- Frontmatter 以 `name`（小写字母、数字与连字符）和单行双引号 `description` 开头（不用 `>-` 或 `|` 多行折叠块）。
-- `description` 写清「做什么 + 何时触发 + 关键场景词」，不与现有同级 Skill 触发词撞车。
-- 主 `SKILL.md` 尽量控在 `≤ 70` 行；大段参考表、模板或长清单拆到同级 `references/` 按需读取。
-- 技能包内如果自带模板 `SKILL.md`，加 `.tmpl` 后缀避免被扫描器误认成第二个真实 Skill。
-
-### 2. 内容与边界
-- 写清适用边界（什么时候用、什么时候**不要用**）。
-- 写清容易踩的坑、禁止动作，以及失败或拿不准时的处理方式。
-- 关键步骤配有可执行的验证或验收命令/检查点，不写“检查一下”这类空话。
-
-### 3. 知识密度（去废话）
-- 不写大模型本来就懂的基础概念科普或通用教程。
-- 禁用大厂黑话和重复段落（同一规则不在多个小节反复讲）。
-- 只保留对当前工作流真正关键的决策分支、路径约定和约束。
-
-### 4. 可执行与安全合规
-- 引用的文件路径、工具名和命令准确可执行（兼顾本地 Shell 与远端环境）。
-- 严禁出现明文密码、API Key、Token、私钥、真实个人域名、内网/VPN IP 或保密业务参数。
-- 遵循局部读取与省 Token 原则（避免要求整篇通读大文件或无上限多轮循环）。
+> **Security boundary**: If installing or updating an existing third-party Skill, MCP server, Plugin, or Hook, run `co-evo-audit` first instead of this flow.
 
 ---
 
-## 二、 上下文隔离的独立盲审流程
+## 1. Four-Dimension Quality Checklist
 
-1. **先压干水分再送审**：按上面的四维度清单准备纯净草稿；只做质检时直接读取目标 `SKILL.md`（及必要 `references/`）。
-2. **上下文隔离（防止评审员跟着作者思路放水）**：
-   - 优先调用宿主支持的只读子代理（默认用轻量模型，用户要求深度审校再切高阶模型）；如果宿主不支持子代理，可新开一个空白会话粘贴盲审模板运行；
-   - **只传 3 项输入**：① 一句话目标（做什么 / 何时触发）；② 本评审清单路径；③ 纯净的待审全文（含必要 `references` 原文）；
-   - **隔离红线**：严禁传入主会话讨论历史、改稿轮次、作者自评或上一轮盲审意见。
-3. **单轮修订上限**：
-   - 盲审结果为**通过**或仅有 `[建议]`：直接展示草稿 diff 与盲审摘要，请用户确认后再写盘；
-   - 盲审报出 `[硬伤]`：主 Agent 逐条吸收修改 **最多 1 轮**（绝不无限循环空转），随后把修改后 diff 与盲审对照摘要交给用户拍板；若暴露出需求边界不清，直接停下请用户澄清。
+### 1. Structure & Triggering
+- Frontmatter starts with `name` (lowercase kebab-case matching parent folder) and a single-line double-quoted `description` (no multiline `>-`, `>`, or `|` folded blocks).
+- `description` states **what it does + when to trigger + key domain terms** (`<= 300` chars) without colliding with sibling skills.
+- Keep main `SKILL.md` `<= 70` lines; move long tables, rubrics, or templates into sibling `references/` or `assets/`.
+- Any template `SKILL.md` inside `assets/` must end with `.tmpl` so scanners never treat it as a live Skill.
+
+### 2. Scope & Failure Boundaries
+- State clearly when to use the skill and when **not** to use it.
+- Call out common failure modes, prohibited actions, and exact fallbacks.
+- Pair critical steps with verifiable commands or explicit exit checks instead of vague prose.
+
+### 3. Signal Density
+- Omit textbook basics the model already knows.
+- Avoid corporate buzzwords and duplicated instructions across sections.
+- Keep only concrete decision forks, paths, scripts, and constraints.
+
+### 4. Executability & Safety
+- All paths, flags, and commands must be valid on target platforms and use LF line endings.
+- Zero plaintext passwords, API keys, tokens, private keys, personal domains, or private IPs.
+- Respect local-read and token-budget rules (never tell the agent to read entire repos or loop unboundedly).
 
 ---
 
-## 三、 通用盲审 Prompt 模板
+## 2. Context-Isolated Blind Review Workflow
+
+1. **Trim before reviewing**: Prepare the clean candidate `SKILL.md` (and any referenced files).
+2. **Isolate the reviewer** (prevents confirmation bias from author discussion):
+   - Launch a read-only subagent (default lightweight model; stronger model if user requests deep audit) or open a fresh blank session.
+   - Pass **ONLY 3 inputs**: (a) 1-sentence goal (what + when); (b) path to this checklist; (c) the clean draft text (plus sibling `name + description` list if checking trigger overlap).
+   - **Never pass** main-session chat history, revision rounds, or author self-justifications.
+3. **Single-Round Revision Cap**:
+   - **PASS** or suggestions only: show the draft diff + review summary and wait for user approval before saving.
+   - **Critical blockers**: fix at most **1 round** (no infinite revision loops), then present updated diff + blocker resolution summary to the user.
+
+---
+
+## 3. Blind Reviewer Prompt Template
 
 ```text
-你是独立 Skill 盲审员，只根据目标需求与评审清单挑刺，不客套、不留情面。
+You are an independent Skill blind reviewer. Critique strictly against the goal and checklist—be direct and blunt.
 
-1. 先读取评审清单：<path-to-skill-blind-review.md>
-2. 如需排查触发词撞车，仅参考主 Agent 附带的同级 Skill `name + description` 摘要（勿自行全盘扫描）。
-3. 目标需求（一句话）：<填入 WHAT / WHEN>
-4. 待审纯净草稿：
-<贴入待审 SKILL.md 及必要 references 原文>
+1. Read checklist: <path-to-skill-blind-review.md>
+2. If checking trigger collisions, inspect only the attached sibling `name + description` list.
+3. Goal (one sentence): <WHAT / WHEN>
+4. Clean draft to review:
+<paste SKILL.md and required references>
 
-按以下固定格式输出（简明扼要，不要复述全文）：
-- 结论：通过 / 需修改
-- [硬伤]（必须修，注明位置与具体改法；无则写“无”）
-- [建议]（可选优化；无则写“无”）
-- 一句话总评
+Reply concisely in this exact format:
+- Verdict: PASS / NEEDS_REVISION
+- [Blocker] (must fix, with location and concrete fix; or "None")
+- [Suggestion] (optional improvements; or "None")
+- One-sentence summary
 ```

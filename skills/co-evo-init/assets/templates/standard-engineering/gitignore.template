@@ -1,4 +1,10 @@
-# 项目本地记忆（仅本机留存，不随代码提交 Git）
+# Project local memory (keep machine-local by default; do not commit working state)
+.co-evo/state.md
+.co-evo/modules/
+.co-evo/backups/
+.co-evo/local/
+
+# Legacy v2.0 project-memory paths
 .agents/skills/project-memory/
 .claude/skills/project-memory/
 .codex/skills/project-memory/

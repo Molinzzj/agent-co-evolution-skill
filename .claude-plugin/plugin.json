@@ -1,7 +1,7 @@
 {
   "name": "agent-co-evolution",
-  "description": "Cross-agent human-agent co-evolution suite (v2.0): 5 focused skills (co-evo-init, co-evo-memory, co-evo-retro, co-evo-audit, co-evo-sync), live SessionStart workspace/memory hook, and deterministic Python scripts.",
-  "version": "2.0.0",
+  "description": "Carrier-agnostic human-agent co-evolution suite (v3.0): neutral ~/.co-evo/ & .co-evo/ canonical brain, auto multi-host projector, 4-layer bidirectional growth model, Capability Radar & lossless migrator, and 6 focused skills.",
+  "version": "3.0.0",
   "author": {
     "name": "Molinzzj"
   },
@@ -11,9 +11,9 @@
   "keywords": [
     "agent-skills",
     "co-evolution",
-    "workflow",
-    "context-compaction",
-    "security-audit",
-    "memory-sync"
+    "portable-memory",
+    "cross-agent",
+    "capability-radar",
+    "security-audit"
   ]
 }

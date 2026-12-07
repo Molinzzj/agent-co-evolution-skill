@@ -1,0 +1,99 @@
+{
+  "schema_version": "3.0",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "trusted_sources": [
+    {
+      "id": "agent-co-evolution-skill",
+      "name": "Agent Co-Evolution Skill",
+      "kind": "github-release-or-manifest",
+      "repo": "Molinzzj/agent-co-evolution-skill",
+      "manifest_url": "https://raw.githubusercontent.com/Molinzzj/agent-co-evolution-skill/main/.claude-plugin/plugin.json"
+    },
+    {
+      "id": "agentskills-spec",
+      "name": "Open Agent Skills Specification",
+      "kind": "github-repo",
+      "repo": "agentskills/agentskills"
+    },
+    {
+      "id": "mcp-spec",
+      "name": "Model Context Protocol Specification",
+      "kind": "github-repo",
+      "repo": "modelcontextprotocol/specification"
+    },
+    {
+      "id": "claude-code",
+      "name": "Claude Code Releases",
+      "kind": "github-release",
+      "repo": "anthropics/claude-code"
+    },
+    {
+      "id": "openai-codex",
+      "name": "OpenAI Codex CLI Releases",
+      "kind": "github-release",
+      "repo": "openai/codex"
+    },
+    {
+      "id": "gemini-cli",
+      "name": "Gemini CLI Releases",
+      "kind": "github-release",
+      "repo": "google-gemini/gemini-cli"
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode Releases",
+      "kind": "github-release",
+      "repo": "anomalyco/opencode"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "personal-context-injection",
+      "intent": "Make core collaboration profile available on turn 1 across all installed AI hosts",
+      "current_carrier": "managed-rule-block",
+      "adapter_script": "skills/co-evo-sync/scripts/brain_engine.py",
+      "workaround": true,
+      "retirement_trigger": "Universal open personal-profile protocol natively read by major AI hosts"
+    },
+    {
+      "id": "project-state-memory",
+      "intent": "Preserve compact project state and lazy-loaded module truths across AI switches",
+      "current_carrier": "neutral-dot-co-evo-files",
+      "adapter_script": "skills/co-evo-init/scripts/scaffold_project.py",
+      "workaround": true,
+      "retirement_trigger": "Cross-vendor native structured workspace memory standard"
+    },
+    {
+      "id": "session-context-probe",
+      "intent": "Surface workspace memory pointer and drift notices at session start in <=50 tokens",
+      "current_carrier": "session-start-hook",
+      "adapter_script": "hooks/session_start.py",
+      "workaround": true,
+      "retirement_trigger": "Native zero-config workspace context discovery across all hosts"
+    },
+    {
+      "id": "cross-project-pattern-recall",
+      "intent": "Retrieve verified cross-project solutions on demand without preloading docs",
+      "current_carrier": "local-json-index-search",
+      "adapter_script": "skills/co-evo-sync/scripts/brain_engine.py",
+      "workaround": true,
+      "retirement_trigger": "Standardized local semantic memory API with privacy boundaries"
+    },
+    {
+      "id": "human-growth-tracking",
+      "intent": "Track human mental models, blind spots, and focus domains for two-way growth",
+      "current_carrier": "markdown-compass-and-log",
+      "adapter_script": "skills/co-evo-sync/scripts/brain_engine.py",
+      "workaround": false,
+      "retirement_trigger": "Structured portable cognitive profile format with human readability"
+    },
+    {
+      "id": "extension-security-audit",
+      "intent": "Prevent prompt injection, stealth Unicode, and supply-chain leaks before adopting tools",
+      "current_carrier": "python-prescan-and-rubric",
+      "adapter_script": "skills/co-evo-audit/scripts/audit_extension.py",
+      "workaround": true,
+      "retirement_trigger": "Host-enforced cryptographic signing and capability sandboxing for all extensions"
+    }
+  ]
+}

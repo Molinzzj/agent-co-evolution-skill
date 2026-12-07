@@ -1,18 +1,22 @@
-# 宿主原生记忆与老项目建档选型
+# Project Memory Placement & Onboarding Existing Repos (v3.0)
 
-按项目规模与协作方式选一种主落点，避免维护双份正文：
+Pick ONE primary source of truth per project to prevent dual-file drift:
 
-## 1. 轻量 / 单宿主项目（直接复用宿主原生记忆）
-仅在单一客户端开发且不需要按模块拆文档时，直接写宿主内置记忆：
-- **Claude Code**：沿用 `CLAUDE.md` 与内置 Auto Memory（`~/.claude/projects/<project>/memory/MEMORY.md`）。
-- **WorkBuddy Desktop**：常驻快照覆写 `<repo>/.workbuddy/memory/MEMORY.md`（`≤ 3000` 字符），过程记录追加写入同日 `<repo>/.workbuddy/memory/YYYY-MM-DD.md`。
-- **WorkBuddy Code CLI**：沿用 `CODEBUDDY.md`（或 `.codebuddy/CODEBUDDY.md`）与内置 Auto Memory（`~/.codebuddy/memories/<project-id>/MEMORY.md`）。
+## 1. Cross-AI / Multi-Module Projects (Recommended Default: `<repo>/.co-evo/`)
+Store canonical project state inside `<repo>/.co-evo/`:
+- `.co-evo/state.md` (`<= 40`-line snapshot + module index)
+- `.co-evo/modules/<module>.md` (lazy-loaded truth per module)
+- `.co-evo/meta.json` (schema version & projected adapters)
 
-## 2. 中大型多模块工程 / 跨客户端协作
-采用 `<project-skills-dir>/project-memory/SKILL.md`（`≤ 40` 行快照）+ 按模块拆分的 `references/<module>.md`。若同时使用宿主原生记忆，只在原生入口放 1 行指针指向主记忆，正文只保留一份。
+Every installed AI host gets a thin managed pointer block (`GEMINI.md`, `CLAUDE.md`, `AGENTS.md`, `.cursor/rules/co-evo.mdc`, `CODEBUDDY.md`) pointing here — zero duplication across hosts.
 
-## 3. 老项目首次补建流程
-1. **只扫描顶层骨架**：只看顶层目录、入口文件、现有项目规则或 `docs/`（严禁通读全仓源码）。
-2. **确认模块拆分**：列出拟建模块清单（通常 2~5 个）经用户确认后落盘，并把 `<project-skills-dir>/project-memory/` 加入 `.gitignore`。
-3. **旧版迁移**：若已有 `docs/state.md` 且用户同意迁移，合入 `project-memory/SKILL.md` 后归档或删除旧文件。
-4. **极简原则**：未铺设 `docs/` 的项目，Backlog 与关键决策直接记入当前生效的记忆快照对应小节，不强行新建额外目录。
+## 2. Tiny Single-Host Projects (Host-Native Memory)
+Only when working strictly in one AI client without modular docs, pass `--native-memory` to `scaffold_project.py` and rely on host-native memory:
+- **Claude Code**: `CLAUDE.md` + built-in Auto Memory (`~/.claude/projects/<project>/memory/MEMORY.md`).
+- **WorkBuddy Desktop**: `<repo>/.workbuddy/memory/MEMORY.md` (`<= 3000` chars) + daily `YYYY-MM-DD.md`.
+- **WorkBuddy Code CLI**: `CODEBUDDY.md` + `~/.codebuddy/memories/<project-id>/MEMORY.md`.
+
+## 3. Onboarding an Existing Repo or Upgrading v2.0
+1. **Top-Level Scan Only**: Inspect top-level folders, entry files, and existing docs (never read the whole repo).
+2. **Legacy v2.0 Upgrade**: If `.*/skills/project-memory/SKILL.md` or `docs/state.md` already exists, run `co-evo-evolve` (`migrate_brain.py migrate-project --workspace <repo> --dry-run`) to upgrade losslessly into `.co-evo/` with an automatic rollback backup.
+3. **Keep Git Clean**: Ensure `.co-evo/state.md`, `.co-evo/modules/`, and `.co-evo/backups/` are in `.gitignore` unless the team explicitly opts in to sharing them.

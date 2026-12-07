@@ -1,9 +1,6 @@
-# 跨项目分类经验索引（严格脱敏版）
+# Cross-Project Index
 
-> 按需检索，严禁预加载进常驻上下文。本文件仅保留技术栈、可复用工程模式与本地目录指针，绝不记录密码、Token、个人域名、内网 IP 或工作保密细节。
+> Canonical location: `~/.co-evo/projects/index.md` (zero plaintext secrets or private IPs).
 
-## 一、 `<领域分类一：例如 硬件与嵌入式 / 后端服务 / 算法工具>`
-
-| 项目名称 | 本地路径 | 核心技术栈 | 可复用经验与资产 | 规范状态 |
+| Project | Path / Alias | Stack / Domain | Reusable Assets | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `<项目名称>` | `<workspace>/<project-dir>` | `<语言 / 框架 / 环境>` | `<可复用的架构模式、脚本或踩坑总结>` | `<进行中 / 已归档>` |

@@ -1,89 +1,91 @@
 [English](README.md) | **简体中文**
 
-# Agent Co-Evolution Skill (`agent-co-evolution` v2.0)
+# Agent Co-Evolution（`agent-co-evolution` v3.0）
 
-一套**跨 Agent 通用、主动感知上下文、省 Token、安全防泄露优先的「人机共同成长」技能组**，适用于 **Antigravity、Claude Code、OpenAI Codex、Cursor、Gemini CLI、OpenCode、WorkBuddy** 等支持开放 Agent Skills 规范的 AI 编程助手。
+**让你的协作习惯、跨项目经验、个人成长笔记和项目记忆彻底脱离单一 AI 厂商——换任何 AI 都能直接接着干活；未来出现比 Skill、MCP 更强的新能力时，也能在不丢任何知识的前提下安全升级。**
 
-## v2.0 做了哪些关键升级
+原生支持 **Antigravity、Claude Code、OpenAI Codex、Cursor、Gemini CLI、OpenCode、WorkBuddy（Desktop / CLI）**。纯 Python 3.10+ 零外部依赖、零后台常驻服务、默认不写明文凭据。
 
-1. **从 1 个大手册拆成 5 个单一职责小 Skill**：每个 Skill 的 `description` 精确聚焦自己的触发场景，日常聊到对应场景时更容易被宿主自动命中，不再需要人每次手动点名。
-2. **补齐实时环境感知层（`SessionStart` Hook）**：开新会话自动识别「空/近空目录待建档」或「已有 `project-memory/` / 原生记忆指针 + Git 摘要」，同时每 6 小时节流检查 GitHub 更新。
-3. **机械动作交给确定性 Python 脚本**：建骨架、探测记忆入口、查规则健康度、扩展安全初扫、白名单脱敏同步全部提供零依赖 Python 3.10+ 脚本，减少模型手拼漏步。
-4. **先探现状给默认方案 + 纠偏顺手记一笔**：初始化不再一轮一轮盘问，而是先探现状给推荐草案让你微调；平时纠正 Agent 一句习惯时，它会做完当前活后顺手问一句要不要记下来。
+## v3.0 的 5 项根本升级
 
-## 5 个技能一览
+1. **把「知识本体」和「当前载体」彻底拆开（`~/.co-evo/` 与 `<repo>/.co-evo/`）**：个人习惯、跨项目解法、人类成长笔记和项目状态统一存在中立的纯文本目录里（带 `schema_version: "3.0"`），不再锁进单一厂商隐藏目录，也不再把项目记忆伪装成 `SKILL.md`。
+2. **一键检测并投影到本机全部 AI 宿主**：`brain_engine.py project --hosts auto` 自动发现本机已装的 AI 工具，把精炼的 `profile.md`（`≤ 50` 行）编译进每个宿主的非破坏性托管块（`<!-- co-evo:managed:start v3.0 --> ... <!-- co-evo:managed:end -->`），不覆盖你原本写的规则，也不用 Windows 容易报错的符号链接。换一个 AI 打开，第一轮对话就已经认识你。
+3. **真正的人机双向成长模型**：除了记录 AI 该怎么配合你，还新增带轻量索引的跨项目解法库（`patterns/`，按需检索不预加载）以及克制的人类成长指南（`growth/compass.md` + `growth/log.md`：记录你已掌握的思维模型、常踩的决策盲区和关注领域，干活时用熟悉概念类比，复盘时看得见进步）。
+4. **面向未来新范式的进化机制（`co-evo-evolve`）**：在 `capabilities/registry.json` 里明确区分「长期不变的目标」和「当前阶段的权宜载体」。能力雷达按 14 天节流检查官方源和本地宿主新能力，遇到比 Skill / MCP 更强的新方案时，先走 `co-evo-audit` 安检再跑 5 维客观评估，通过后生成带自动回滚快照的迁移提案，经你拍板后只升级适配层、零损保留全部知识。
+5. **两层渐进体验（新手开箱无感，进阶按需启用）**：新项目默认 `light` 档（只有 `.co-evo/` + 宿主薄指针，不塞多余文档）；需要严谨工程治理时再按需开启 `standard` 档（`docs/spec.md`、ADR、范围守卫、安全审计、Skill 盲审、私有 Git 备份）。
 
-| Skill | 触发场景 | 内置脚本 / 模板 |
-| :--- | :--- | :--- |
-| [co-evo-init](skills/co-evo-init/SKILL.md) | 初建 `≤70` 行个人全局规则与项目索引，或新项目启动引导与建骨架 | [scaffold_project.py](skills/co-evo-init/scripts/scaffold_project.py)、项目骨架模板 |
-| [co-evo-memory](skills/co-evo-memory/SKILL.md) | 需求跑偏防发散、方案多选收敛、老项目建档与实质改动后压缩状态 | [session_probe.py](skills/co-evo-memory/scripts/session_probe.py) |
-| [co-evo-retro](skills/co-evo-retro/SKILL.md) | 被纠偏后顺手记规则、里程碑复盘、清理臃肿规则及单 Skill 盲审 | [rule_health_check.py](skills/co-evo-retro/scripts/rule_health_check.py) |
-| [co-evo-audit](skills/co-evo-audit/SKILL.md) | 安装或更新第三方 Skill / MCP / Plugin / Hook 前的自动初扫与五步审查 | [audit_extension.py](skills/co-evo-audit/scripts/audit_extension.py) |
-| [co-evo-sync](skills/co-evo-sync/SKILL.md) | 独立镜像仓白名单脱敏同步、换机还原、独立 Agent Git 署名与更新检查 | [memory_sync_template.py](skills/co-evo-sync/scripts/memory_sync_template.py)、[check_update.py](skills/co-evo-sync/scripts/check_update.py) |
+## 2 分钟上手
 
-## 仓库目录结构
-
-```text
-agent-co-evolution-skill/
-├── README.md                                         # 英文说明（默认）
-├── README_CN.md                                      # 简体中文说明（本文）
-├── LICENSE                                           # MIT 开源协议
-├── .gitignore
-├── .claude-plugin/
-│   ├── marketplace.json                              # Claude Code 插件市场索引
-│   └── plugin.json                                   # Claude Code 插件元数据清单
-├── hooks/
-│   ├── hooks.json                                    # SessionStart 统一钩子配置
-│   └── session_start.py                              # 工作区/记忆探测 + 6h 节流更新检查
-└── skills/
-    ├── co-evo-init/                                  # 个人全局规则初始化 + 新项目脚手架
-    ├── co-evo-memory/                                # 范围守卫 + 模块化项目记忆与状态探针
-    ├── co-evo-retro/                                 # 纠偏微学习 + 复盘体检 + 单 Skill 盲审
-    ├── co-evo-audit/                                 # 第三方扩展安全初扫与五步审查
-    └── co-evo-sync/                                  # 白名单脱敏同步 + Agent Git 署名
-```
-
-## 跨 Agent 安装指南
-
-### 一键标准安装（推荐，支持 Agent Skills 的客户端）
-
+### 1. 安装
 ```bash
+# 跨平台一键标准安装（推荐）
 npx skills add Molinzzj/agent-co-evolution-skill
 ```
 
-### Claude Code / WorkBuddy Code CLI 插件市场安装（自动带 Hook）
-
+或通过插件市场安装（自动启用 `SessionStart` 钩子）：
 ```bash
 # Claude Code
 /plugin marketplace add Molinzzj/agent-co-evolution-skill
 /plugin install agent-co-evolution@agent-co-evolution-skill
 
-# WorkBuddy Code CLI（兼容 .claude-plugin/plugin.json 规范）
+# WorkBuddy Code CLI
 codebuddy plugin marketplace add Molinzzj/agent-co-evolution-skill
 codebuddy plugin install agent-co-evolution@agent-co-evolution-skill
 ```
 
-### 手动复制安装
+### 2. 一次初始化，同步到本机全部 AI
+直接跟你的 AI 说一句：
+> 「帮我初始化 `~/.co-evo/` 个人大脑，检测本机装了哪些 AI 工具，并把我的协作习惯投影过去。」
 
-将 `skills/co-evo-*` 复制到对应客户端的全局或项目技能目录（完整路径表与手动接入 `hooks/session_start.py` 方法见 [跨平台适配指南](skills/co-evo-init/references/platform-adapters.md)）：
+也可以直接运行脚本：
+```bash
+python skills/co-evo-sync/scripts/brain_engine.py detect
+python skills/co-evo-sync/scripts/brain_engine.py init
+python skills/co-evo-sync/scripts/brain_engine.py project --hosts auto
+```
 
-| Agent 平台 | 全局 Skills 路径 | 项目级 Skills 路径 |
-| :--- | :--- | :--- |
-| **Antigravity** | `~/.gemini/config/skills/co-evo-*/` | `<repo>/.agents/skills/co-evo-*/` |
-| **Claude Code** | `~/.claude/skills/co-evo-*/` | `<repo>/.claude/skills/co-evo-*/` |
-| **OpenAI Codex** | `~/.codex/skills/co-evo-*/` | `<repo>/.agents/skills/co-evo-*/` |
-| **Cursor** | `~/.cursor/skills/co-evo-*/` | `<repo>/.cursor/skills/co-evo-*/` |
-| **Gemini CLI** | `~/.gemini/skills/co-evo-*/` | `<repo>/.gemini/skills/co-evo-*/` |
-| **OpenCode** | `~/.config/opencode/skills/co-evo-*/` | `<repo>/.opencode/skills/co-evo-*/` |
-| **WorkBuddy (Desktop / CLI)** | Desktop：`~/.workbuddy/skills/co-evo-*/`<br>CLI：`~/.codebuddy/skills/co-evo-*/` | Desktop：`<repo>/.workbuddy/skills/co-evo-*/`<br>CLI：`<repo>/.codebuddy/skills/co-evo-*/` |
+### 3. 从 v2.0 无损升级（自带一键回滚）
+旧版 v2.0 的 `project-memory/SKILL.md` 和 `docs/state.md` 依然开箱可读；想升级到跨 AI 通用的 `.co-evo/` 只需两行命令：
+```bash
+python skills/co-evo-evolve/scripts/migrate_brain.py migrate-project --workspace <repo> --dry-run
+python skills/co-evo-evolve/scripts/migrate_brain.py migrate-project --workspace <repo>
+```
 
-## 日常自然用法示例
+## 6 个核心技能一览
 
-- **建全局规则或新项目**：「帮我初始化这个新项目，先看现状给个默认方案，再用脚本建好骨架。」
-- **开发中防跑偏 / 收尾更新记忆**：「先把范围外的新想法记进 Backlog；刚才那几个模块改完了，帮我刷新一下项目记忆。」
-- **平时顺手记教训**：「以后跑测试都用项目里的 venv，别直接用系统 Python。」（做完活后会自动问要不要顺手记进规则）
-- **装第三方工具前先安检**：「帮我先扫一遍 `<本地或仓库目录>` 看看有没有风险，确认安全再装。」
-- **规则体检与脱敏备份**：「帮我体检下全局规则和这些 Skills 有没有太长或撞车，然后脱敏同步到备份仓。」
+| Skill | 定位分层 | 职责范围 | 确定性脚本 |
+| :--- | :--- | :--- | :--- |
+| [co-evo-init](skills/co-evo-init/SKILL.md) | 核心开箱 | 初始化 `~/.co-evo/` 并自动投影多宿主，或用 `light`/`standard` 档建 `<repo>/.co-evo/` 骨架 | [scaffold_project.py](skills/co-evo-init/scripts/scaffold_project.py) |
+| [co-evo-memory](skills/co-evo-memory/SKILL.md) | 核心 + 按需 | 探测与增量刷新 `.co-evo/` 项目记忆、按需查跨项目解法库，以及可选范围守卫 | [session_probe.py](skills/co-evo-memory/scripts/session_probe.py) |
+| [co-evo-retro](skills/co-evo-retro/SKILL.md) | 核心 + 按需 | 做完活后 1 行轻量记录到 `~/.co-evo/`、人机双向复盘与健康体检、单 Skill 独立盲审 | [rule_health_check.py](skills/co-evo-retro/scripts/rule_health_check.py) |
+| [co-evo-evolve](skills/co-evo-evolve/SKILL.md) | 自我进化 | 能力雷达探测、5 维客观评估超越 Skill/MCP 的新能力，及带自动回滚快照的无损迁移 | [capability_radar.py](skills/co-evo-evolve/scripts/capability_radar.py)、[migrate_brain.py](skills/co-evo-evolve/scripts/migrate_brain.py) |
+| [co-evo-audit](skills/co-evo-audit/SKILL.md) | 安全防线 | 引入第三方 Skill / MCP / Plugin / Hook / 新适配器前的自动预扫与五步风险审查 | [audit_extension.py](skills/co-evo-audit/scripts/audit_extension.py) |
+| [co-evo-sync](skills/co-evo-sync/SKILL.md) | 核心 + 按需 | 本机全宿主投影引擎、`~/.co-evo/` 脱敏私有 Git 备份与换机还原、独立 Agent Git 署名 | [brain_engine.py](skills/co-evo-sync/scripts/brain_engine.py)、[memory_sync_template.py](skills/co-evo-sync/scripts/memory_sync_template.py)、[check_update.py](skills/co-evo-sync/scripts/check_update.py) |
+
+## 中立知识底座结构
+
+```text
+~/.co-evo/                                # 个人大脑（载体无关唯一源头）
+├── manifest.json                         # Schema v3.0 元数据与投影哈希
+├── profile.md                            # <= 50 行：自动编译进本机所有 AI 宿主托管块
+├── patterns/
+│   ├── index.json                        # 跨项目解法轻量索引（不预加载正文）
+│   └── <pattern-id>.md                   # 按需读取的通用踩坑与解法
+├── growth/
+│   ├── compass.md                        # <= 50 行：思维模型、常见盲区、当前成长重点
+│   └── log.md                            # 精简成长节点记录
+├── projects/index.md                     # 脱敏跨项目索引表
+├── capabilities/registry.json            # 长期意图 -> 当前载体 -> 淘汰升级条件
+└── backups/<timestamp>/                  # 每次升级前自动生成的回滚快照
+```
+
+8 大 AI 宿主投影路径表与可选 `SessionStart` 钩子接入说明见：[跨 Agent 宿主投影指南](skills/co-evo-init/references/platform-adapters.md)。
+
+## 离线自动化自检
+
+```bash
+python -m unittest discover -s tests -v
+```
 
 ## 开源协议
 

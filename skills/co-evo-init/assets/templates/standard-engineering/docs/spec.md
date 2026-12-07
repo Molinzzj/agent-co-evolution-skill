@@ -1,14 +1,14 @@
-# 项目需求规格与验收标准 (`spec.md`)
+# Project Specification & Acceptance Criteria (`spec.md`)
 
-## 目标定位
-- `<一句话说明本项目解决什么核心问题>`
+## Goal
+- `<One sentence describing the core problem this project solves>`
 
-## 验收标准
-- `AC-1`: `<可量化、可测试的验收条件>`
-- `AC-2`: `<可量化、可测试的验收条件>`
+## Acceptance Criteria
+- `AC-1`: `<Measurable, testable acceptance criterion>`
+- `AC-2`: `<Measurable, testable acceptance criterion>`
 
 ## Out of Scope
-- `<明确本期不做的事项>`
+- `<Explicitly excluded work for the current milestone>`
 
 ## Backlog
-- （范围外新想法统一按 `- [YYYY-MM-DD] <描述>（暂缓原因）` 记在这里）
+- Record out-of-scope ideas as `- [YYYY-MM-DD] <description> (<reason deferred>)`.

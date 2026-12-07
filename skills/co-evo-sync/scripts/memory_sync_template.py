@@ -1,4 +1,8 @@
-"""跨 Agent 通用记忆白名单同步、脱敏扫描与换机还原模板脚本（零外部依赖）。"""
+"""Cross-agent sanitized mirror sync, secret scan, and machine restore tool (zero dependencies).
+
+Defaults to syncing the carrier-agnostic canonical personal brain (~/.co-evo/)
+while remaining 100% compatible with custom file/directory whitelists.
+"""
 
 from __future__ import annotations
 
@@ -13,14 +17,12 @@ import sys
 from pathlib import Path
 from typing import Any
 
-# 扫描时跳过的目录与纯二进制扩展名（.svg 为纯文本 XML，不跳过）
 SKIP_DIRS = {".git", "__pycache__", "node_modules"}
 BINARY_EXTS = {
     ".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico",
     ".pyc", ".pyo", ".exe", ".dll", ".so", ".zip", ".tar", ".gz",
 }
 
-# 通用凭据与内网 IP 检测规则（输出仅报规则名与行号，绝不回显敏感原文）
 SECRET_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("github-token", re.compile(r"\b(?:gho|ghp|ghu|ghs|ghr)_[A-Za-z0-9]{10,}\b")),
     ("github-pat", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{10,}\b")),
@@ -47,27 +49,42 @@ SAFE_PLACEHOLDERS = {
 }
 
 SAMPLE_CONFIG: dict[str, Any] = {
-    "mirror_dir": "global",
+    "mirror_dir": "brain",
     "denylist_file": ".sync-denylist.local",
     "files": [
-        {"source": "~/.gemini/GEMINI.md", "mirror": "GEMINI.md"},
-        {"source": "~/.gemini/config/hooks.json", "mirror": "hooks.json"},
+        {"source": "~/.co-evo/manifest.json", "mirror": "manifest.json"},
+        {"source": "~/.co-evo/profile.md", "mirror": "profile.md"},
     ],
     "dirs": [
-        {"source": "~/.gemini/config/rules", "mirror": "rules"},
-        {"source": "~/.gemini/config/skills", "mirror": "skills"},
+        {
+            "source": "~/.co-evo/patterns",
+            "mirror": "patterns",
+        },
+        {
+            "source": "~/.co-evo/growth",
+            "mirror": "growth",
+        },
+        {
+            "source": "~/.co-evo/projects",
+            "mirror": "projects",
+        },
+        {
+            "source": "~/.co-evo/capabilities",
+            "mirror": "capabilities",
+            "exclude": ["radar-state.json"],
+        },
     ],
 }
 
-SAMPLE_DENYLIST = """# 本地专属敏感词黑名单（请确保已加入 .gitignore，绝不提交至 Git）
-# 每行一个拦截关键词（大小写不敏感），命中即阻断同步与提交：
+SAMPLE_DENYLIST = """# Local sensitive denylist (MUST stay in .gitignore; NEVER commit to Git)
+# One case-insensitive keyword per line. Any match blocks sync and commit:
 # your-personal-domain.example
 # confidential-project-codename
 """
 
 
 def expand_path(raw: str, base: Path | None = None) -> Path:
-    """展开 ~ 与环境变量，若为相对路径则相对 base 解析。"""
+    """Expand ~ and env vars; resolve relative paths against base."""
     expanded = os.path.expandvars(os.path.expanduser(raw.strip()))
     p = Path(expanded)
     if not p.is_absolute() and base is not None:
@@ -76,33 +93,33 @@ def expand_path(raw: str, base: Path | None = None) -> Path:
 
 
 def resolve_within(base_dir: Path, raw_rel: str) -> Path:
-    """将相对路径解析到 base_dir 内，阻断 ../ 或绝对路径越界。"""
+    """Resolve raw_rel strictly inside base_dir, rejecting path traversal."""
     target = (base_dir / raw_rel).resolve()
     if not target.is_relative_to(base_dir.resolve()):
-        raise ValueError(f"路径越界（超出 {base_dir}）：{raw_rel}")
+        raise ValueError(f"Path traversal outside {base_dir}: {raw_rel}")
     return target
 
 
 def read_text_with_fallback(fpath: Path) -> tuple[str | None, str | None]:
-    """依次按 UTF-8（含 BOM）与 UTF-16 BOM 读取文本，失败返回原因。"""
+    """Read UTF-8 (with optional BOM) or UTF-16 BOM text files."""
     try:
         raw = fpath.read_bytes()
     except OSError as exc:
-        return None, f"读取失败({exc.strerror or exc})"
+        return None, f"read failed ({exc.strerror or exc})"
 
     if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
         try:
             return raw.decode("utf-16"), None
         except UnicodeDecodeError:
-            return None, "UTF-16 解码失败"
+            return None, "UTF-16 decode failed"
     try:
         return raw.decode("utf-8-sig"), None
     except UnicodeDecodeError:
-        return None, "非 UTF-8 文本编码"
+        return None, "non-UTF-8 encoding"
 
 
 def load_config(config_path: Path) -> tuple[Path, dict[str, Any]]:
-    """读取同步白名单 JSON 配置，并返回 (仓库根目录, 配置字典)。"""
+    """Load whitelist sync config JSON and return (repo_root, config_dict)."""
     cfg = json.loads(config_path.read_text(encoding="utf-8-sig"))
     repo_root = (
         expand_path(cfg["repo_root"], config_path.parent)
@@ -113,12 +130,12 @@ def load_config(config_path: Path) -> tuple[Path, dict[str, Any]]:
 
 
 def load_local_denylist(denylist_path: Path) -> list[tuple[int, str]]:
-    """读取本地被忽略的敏感词黑名单（行号 + 小写关键词）。"""
+    """Load gitignored local denylist entries as (line_number, lowercase_term)."""
     if not denylist_path.exists():
         return []
     text, err = read_text_with_fallback(denylist_path)
     if text is None:
-        raise ValueError(f"无法读取本地黑名单 {denylist_path}：{err}")
+        raise ValueError(f"Unable to read local denylist {denylist_path}: {err}")
     entries: list[tuple[int, str]] = []
     for idx, raw in enumerate(text.splitlines(), start=1):
         term = raw.strip()
@@ -131,7 +148,7 @@ def load_local_denylist(denylist_path: Path) -> list[tuple[int, str]]:
 def copy_file_if_changed(
     src: Path, dst: Path, backup_existing: bool = False, dry_run: bool = False
 ) -> str:
-    """按需复制单文件；目标存在且内容不同时可选生成 .bak 备份。"""
+    """Copy a single file only when content differs; optionally save .bak backup."""
     existed = dst.exists()
     if existed and filecmp.cmp(src, dst, shallow=False):
         return "unchanged"
@@ -144,26 +161,38 @@ def copy_file_if_changed(
     return "updated" if existed else "created"
 
 
+def _is_excluded(rel: Path, excludes: set[str]) -> bool:
+    if not excludes:
+        return False
+    posix = rel.as_posix()
+    return any(
+        posix == ex or posix.startswith(ex.rstrip("/") + "/") or rel.name == ex
+        for ex in excludes
+    )
+
+
 def sync_tree(
     src_dir: Path,
     dst_dir: Path,
     clean: bool = False,
     backup_existing: bool = False,
     dry_run: bool = False,
+    exclude: list[str] | None = None,
 ) -> tuple[int, int]:
-    """递归镜像同步目录（自动跳过 .git / __pycache__ / node_modules）。"""
+    """Recursively mirror a directory while skipping build/cache dirs and explicit excludes."""
     changed = 0
     cleaned = 0
     if not src_dir.exists():
-        print(f"[SKIP] 缺失白名单目录：{src_dir}")
+        print(f"[SKIP] Missing whitelisted directory: {src_dir}")
         return changed, cleaned
 
+    exclude_set = {item.strip() for item in (exclude or []) if item.strip()}
     expected_rel: set[Path] = set()
     for src_file in src_dir.rglob("*"):
         if not src_file.is_file():
             continue
         rel = src_file.relative_to(src_dir)
-        if any(part in SKIP_DIRS for part in rel.parts):
+        if any(part in SKIP_DIRS for part in rel.parts) or _is_excluded(rel, exclude_set):
             continue
         expected_rel.add(rel)
         res = copy_file_if_changed(
@@ -186,7 +215,7 @@ def sync_tree(
 
 
 def ensure_gitignore_entries(target_dir: Path, entries: tuple[str, ...]) -> None:
-    """确保 target_dir/.gitignore 存在并包含指定的忽略条目。"""
+    """Ensure target_dir/.gitignore includes the required sensitive file patterns."""
     gi_file = target_dir / ".gitignore"
     existing_lines = (
         gi_file.read_text(encoding="utf-8-sig").splitlines() if gi_file.exists() else []
@@ -201,28 +230,27 @@ def ensure_gitignore_entries(target_dir: Path, entries: tuple[str, ...]) -> None
     if "# Local sensitive denylist (NEVER commit to Git)" not in existing_set:
         new_lines.append("# Local sensitive denylist (NEVER commit to Git)")
     new_lines.extend(missing)
-    gi_file.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
-    print(f"[INIT] 已更新忽略清单：{gi_file}（新增 {', '.join(missing)}）")
+    gi_file.write_bytes(("\n".join(new_lines) + "\n").encode("utf-8"))
+    print(f"[INIT] Updated {gi_file} (added {', '.join(missing)})")
 
 
 def cmd_init_config(target_dir: Path, force: bool = False) -> int:
-    """生成示例 sync_config.json 与 .sync-denylist.local 模板，并确保被 .gitignore 忽略。"""
+    """Create starter sync_config.json and .sync-denylist.local inside target_dir."""
     target_dir.mkdir(parents=True, exist_ok=True)
     cfg_file = target_dir / "sync_config.json"
     deny_file = target_dir / ".sync-denylist.local"
 
     if cfg_file.exists() and not force:
-        print(f"[SKIP] 已存在配置：{cfg_file}（如需覆盖请加 --force）")
+        print(f"[SKIP] Config already exists: {cfg_file} (pass --force to overwrite)")
     else:
-        cfg_file.write_text(
-            json.dumps(SAMPLE_CONFIG, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
+        cfg_file.write_bytes(
+            (json.dumps(SAMPLE_CONFIG, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
         )
-        print(f"[INIT] 已生成白名单配置模板：{cfg_file}")
+        print(f"[INIT] Created whitelist config: {cfg_file}")
 
     if not deny_file.exists() or force:
-        deny_file.write_text(SAMPLE_DENYLIST, encoding="utf-8")
-        print(f"[INIT] 已生成本地黑名单模板：{deny_file}（请勿提交至 Git）")
+        deny_file.write_bytes(SAMPLE_DENYLIST.encode("utf-8"))
+        print(f"[INIT] Created local denylist template: {deny_file} (never commit to Git)")
 
     ensure_gitignore_entries(target_dir, (".sync-denylist.local", "sync_config.local.json"))
     return 0
@@ -231,16 +259,16 @@ def cmd_init_config(target_dir: Path, force: bool = False) -> int:
 def cmd_scan(
     repo_root: Path, denylist_name: str = ".sync-denylist.local", strict: bool = False
 ) -> int:
-    """对仓库文本文件执行通用凭据、内网 IP 与本地黑名单扫描。"""
+    """Scan all text files under repo_root for secrets, private IPs, and denylist terms."""
     if not repo_root.exists() or not repo_root.is_dir():
-        print(f"[SCAN] FAILED：扫描目录不存在：{repo_root}", file=sys.stderr)
+        print(f"[SCAN] FAILED: directory not found: {repo_root}", file=sys.stderr)
         return 1
 
     denylist_path = expand_path(denylist_name, repo_root)
     denylist_missing = not denylist_path.exists()
     if denylist_missing:
         print(
-            f"[SCAN] WARN：未找到本地黑名单 {denylist_path}，仅运行内置规则。",
+            f"[SCAN] WARN: local denylist not found at {denylist_path}; running built-in rules only.",
             file=sys.stderr,
         )
         denylist: list[tuple[int, str]] = []
@@ -248,7 +276,7 @@ def cmd_scan(
         try:
             denylist = load_local_denylist(denylist_path)
         except ValueError as exc:
-            print(f"[SCAN] FAILED：{exc}", file=sys.stderr)
+            print(f"[SCAN] FAILED: {exc}", file=sys.stderr)
             return 1
 
     skip_names = {denylist_path.name, "sync_config.local.json"}
@@ -291,17 +319,17 @@ def cmd_scan(
                         findings.append(f"{rel}:{lineno}: [local-denylist-line-{deny_idx}]")
 
     if warnings:
-        print(f"[SCAN] WARN：有 {len(warnings)} 个文件无法按文本解码已跳过：", file=sys.stderr)
+        print(f"[SCAN] WARN: skipped {len(warnings)} undecodable file(s):", file=sys.stderr)
         for item in warnings:
             print(f"  - {item}", file=sys.stderr)
 
     if scanned_files == 0:
-        print(f"[SCAN] FAILED：在 {repo_root} 未发现可扫描的文本文件。", file=sys.stderr)
+        print(f"[SCAN] FAILED: no scannable text files under {repo_root}.", file=sys.stderr)
         return 1
 
     if findings:
         print(
-            f"[SCAN] FAILED：扫描 {scanned_files} 个文件，命中 {len(findings)} 处疑似敏感信息：",
+            f"[SCAN] FAILED: scanned {scanned_files} file(s), found {len(findings)} potential leak(s):",
             file=sys.stderr,
         )
         for item in findings:
@@ -309,11 +337,11 @@ def cmd_scan(
         return 1
 
     if strict and (denylist_missing or warnings):
-        print("[SCAN] FAILED：--strict 模式下不允许缺失黑名单或存在跳过文件。", file=sys.stderr)
+        print("[SCAN] FAILED: --strict rejects missing denylist or skipped files.", file=sys.stderr)
         return 1
 
     print(
-        f"[SCAN] PASSED：已扫描 {scanned_files} 个文件，零敏感信息命中（本地黑名单规则 {len(denylist)} 条）。"
+        f"[SCAN] PASSED: scanned {scanned_files} file(s), 0 leaks found ({len(denylist)} local denylist rule(s))."
     )
     return 0
 
@@ -321,10 +349,10 @@ def cmd_scan(
 def cmd_sync(
     config_path: Path, clean: bool = False, dry_run: bool = False, strict: bool = False
 ) -> int:
-    """执行白名单同步并自动运行脱敏安全扫描。"""
+    """Sync whitelisted files/directories into mirror repo and automatically run secret scan."""
     config_base = config_path.parent.resolve()
     repo_root, cfg = load_config(config_path)
-    mirror_root = expand_path(cfg.get("mirror_dir", "global"), repo_root)
+    mirror_root = expand_path(cfg.get("mirror_dir", "brain"), repo_root)
     total_changed = 0
     total_cleaned = 0
 
@@ -332,7 +360,7 @@ def cmd_sync(
         src = expand_path(entry["source"], config_base)
         dst = resolve_within(mirror_root, entry["mirror"])
         if not src.exists():
-            print(f"[SKIP] 缺失白名单文件：{src}")
+            print(f"[SKIP] Missing whitelisted file: {src}")
             continue
         res = copy_file_if_changed(src, dst, dry_run=dry_run)
         if res != "unchanged":
@@ -343,12 +371,18 @@ def cmd_sync(
     for entry in cfg.get("dirs", []):
         src_dir = expand_path(entry["source"], config_base)
         dst_dir = resolve_within(mirror_root, entry["mirror"])
-        c, cl = sync_tree(src_dir, dst_dir, clean=clean, dry_run=dry_run)
+        c, cl = sync_tree(
+            src_dir,
+            dst_dir,
+            clean=clean,
+            dry_run=dry_run,
+            exclude=entry.get("exclude"),
+        )
         total_changed += c
         total_cleaned += cl
 
-    mode_label = "DRY-RUN 预览" if dry_run else "白名单同步完成"
-    print(f"[SYNC] {mode_label}：更新/新增 {total_changed} 项，清理 {total_cleaned} 项。")
+    mode_label = "DRY-RUN preview" if dry_run else "Whitelist sync complete"
+    print(f"[SYNC] {mode_label}: {total_changed} updated/created, {total_cleaned} cleaned.")
     if dry_run:
         return 0
 
@@ -357,7 +391,7 @@ def cmd_sync(
     if scan_code == 0 and mirror_root.exists() and not mirror_root.is_relative_to(repo_root):
         scan_code = cmd_scan(mirror_root, str(expand_path(denylist_name, repo_root)), strict=strict)
     if scan_code != 0:
-        print("[SYNC] 安全扫描未通过，请先脱敏后再提交或推送！", file=sys.stderr)
+        print("[SYNC] Security scan failed. Sanitize findings before committing or pushing!", file=sys.stderr)
         return scan_code
 
     if (repo_root / ".git").exists():
@@ -369,12 +403,12 @@ def cmd_sync(
 
 
 def cmd_restore(config_path: Path, dry_run: bool = False) -> int:
-    """将镜像目录资产安全还原到目标机器，覆盖前自动保留 .bak 备份。"""
+    """Restore mirrored brain/configs onto a new machine, preserving .bak backups."""
     config_base = config_path.parent.resolve()
     repo_root, cfg = load_config(config_path)
-    mirror_root = expand_path(cfg.get("mirror_dir", "global"), repo_root)
+    mirror_root = expand_path(cfg.get("mirror_dir", "brain"), repo_root)
     if not mirror_root.exists():
-        print(f"[RESTORE] 未找到镜像目录：{mirror_root}", file=sys.stderr)
+        print(f"[RESTORE] Mirror directory not found: {mirror_root}", file=sys.stderr)
         return 1
 
     changed = 0
@@ -382,7 +416,7 @@ def cmd_restore(config_path: Path, dry_run: bool = False) -> int:
         src = resolve_within(mirror_root, entry["mirror"])
         dst = expand_path(entry["source"], config_base)
         if not src.exists():
-            print(f"[SKIP] 镜像中缺失文件：{src}")
+            print(f"[SKIP] Missing mirrored file: {src}")
             continue
         res = copy_file_if_changed(src, dst, backup_existing=True, dry_run=dry_run)
         if res != "unchanged":
@@ -396,34 +430,33 @@ def cmd_restore(config_path: Path, dry_run: bool = False) -> int:
         c, _ = sync_tree(src_dir, dst_dir, backup_existing=True, dry_run=dry_run)
         changed += c
 
-    label = "DRY-RUN 预览" if dry_run else "还原完成"
-    print(f"[RESTORE] {label}：共涉及 {changed} 个文件。")
+    label = "DRY-RUN preview" if dry_run else "Restore complete"
+    print(f"[RESTORE] {label}: {changed} file(s) affected.")
     return 0
 
 
 def main() -> int:
-    """命令行入口：分发 init-config / sync / scan / restore。"""
-    parser = argparse.ArgumentParser(description="通用 Agent 记忆白名单脱敏同步工具")
+    parser = argparse.ArgumentParser(description="Sanitized whitelist sync & restore for ~/.co-evo/ brain.")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_init = sub.add_parser("init-config", help="在指定目录生成 sync_config.json 与本地黑名单模板")
-    p_init.add_argument("--dir", default=".", help="目标仓库根目录")
-    p_init.add_argument("--force", action="store_true", help="覆盖已存在配置文件")
+    p_init = sub.add_parser("init-config", help="Generate sync_config.json and local denylist template")
+    p_init.add_argument("--dir", default=".", help="Target mirror repository directory")
+    p_init.add_argument("--force", action="store_true", help="Overwrite existing config files")
 
-    p_sync = sub.add_parser("sync", help="按白名单同步配置到镜像目录并自动运行安全扫描")
-    p_sync.add_argument("--config", default="sync_config.json", help="白名单配置文件路径")
-    p_sync.add_argument("--clean", action="store_true", help="清理镜像中已失效的过期文件")
-    p_sync.add_argument("--dry-run", action="store_true", help="仅预览拟同步清单，不写入磁盘")
-    p_sync.add_argument("--strict", action="store_true", help="严格模式：缺失黑名单或跳过文件时失败退出")
+    p_sync = sub.add_parser("sync", help="Sync whitelisted items into mirror repo and run secret scan")
+    p_sync.add_argument("--config", default="sync_config.json", help="Path to sync_config.json")
+    p_sync.add_argument("--clean", action="store_true", help="Remove stale files from mirrored directories")
+    p_sync.add_argument("--dry-run", action="store_true", help="Preview changes without writing")
+    p_sync.add_argument("--strict", action="store_true", help="Fail if denylist is missing or files are skipped")
 
-    p_scan = sub.add_parser("scan", help="独立扫描仓库内所有文本文件是否存在敏感信息")
-    p_scan.add_argument("--root", default=".", help="待扫描仓库根目录")
-    p_scan.add_argument("--denylist", default=".sync-denylist.local", help="本地黑名单路径")
-    p_scan.add_argument("--strict", action="store_true", help="严格模式：缺失黑名单或跳过文件时失败退出")
+    p_scan = sub.add_parser("scan", help="Scan a repository for secrets, private IPs, and denylist terms")
+    p_scan.add_argument("--root", default=".", help="Directory to scan")
+    p_scan.add_argument("--denylist", default=".sync-denylist.local", help="Local denylist file path")
+    p_scan.add_argument("--strict", action="store_true", help="Fail if denylist is missing or files are skipped")
 
-    p_restore = sub.add_parser("restore", help="将镜像配置还原到当前环境（自动保留 .bak 备份）")
-    p_restore.add_argument("--config", default="sync_config.json", help="白名单配置文件路径")
-    p_restore.add_argument("--dry-run", action="store_true", help="仅预览拟还原清单，不写入磁盘")
+    p_restore = sub.add_parser("restore", help="Restore mirrored files to the current machine (with .bak backup)")
+    p_restore.add_argument("--config", default="sync_config.json", help="Path to sync_config.json")
+    p_restore.add_argument("--dry-run", action="store_true", help="Preview restore actions without writing")
 
     args = parser.parse_args()
     if args.command == "init-config":

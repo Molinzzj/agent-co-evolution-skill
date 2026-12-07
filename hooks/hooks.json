@@ -1,5 +1,5 @@
 {
-  "description": "Probe workspace/project-memory state and check GitHub updates (6h TTL) on session start",
+  "description": "Probe workspace .co-evo/ state, personal brain drift, GitHub updates (6h TTL), and Capability Radar (14d TTL) on session start",
   "hooks": {
     "SessionStart": [
       {

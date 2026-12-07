@@ -1,20 +1,19 @@
-# `<模块名称>` 模块档案
+# `<module-name>` Module Truth
 
-> 最后核验日期：YYYY-MM-DD
+> Last verified: YYYY-MM-DD
 
-## 1. 模块边界与入口
-- **核心文件**：`<src/xxx>`
-- **上下游依赖**：`<调用方 / 被调用方 / 外部服务>`
-- **配置与凭据位置（零明文）**：`<配置文件或 .env 路径>`（变量名：`<VAR_NAME>`）
+## 1. Boundaries & Entry Points
+- **Core Files**: `<src/path>`
+- **Dependencies**: `<callers / callees / external services>`
+- **Config & Secrets (Zero Plaintext)**: `<config or .env path>` (var names: `<VAR_NAME>`)
 
-## 2. 当前接口与配置真相
-- `<记录当前实际生效的接口签名、数据结构、CLI 参数或端口>`
+## 2. Active Interfaces & Behavior
+- `<Record verified signatures, data shapes, CLI flags, or ports>`
 
-## 3. 关键约束与已知坑点
-- `<记录已实测确认的边界条件、常见报错与避坑方案>`
+## 3. Constraints & Known Pitfalls
+- `<Record verified edge cases, common failures, and workarounds>`
 
-## 4. 最近验证方式
+## 4. Verification Command
 ```bash
-# 验证命令与预期结果
-<pytest / npm test / 自检命令>
+<pytest / npm test / verification command>
 ```

@@ -1,91 +1,93 @@
 **English** | [简体中文](README_CN.md)
 
-# Agent Co-Evolution Skill (`agent-co-evolution` v2.0)
+# Agent Co-Evolution (`agent-co-evolution` v3.0)
 
-An **agent-agnostic, context-aware, token-economical, security-first Co-Evolution Skill Suite** for AI coding assistants (**Antigravity, Claude Code, OpenAI Codex, Cursor, Gemini CLI, OpenCode, WorkBuddy**).
+**Carry your memory, habits, cross-project lessons, and growth seamlessly across different AI assistants—and let your AI upgrade the delivery layer whenever stronger paradigms beyond Skill or MCP appear.**
 
-## What Changed in v2.0
+Works across **Antigravity, Claude Code, OpenAI Codex, Cursor, Gemini CLI, OpenCode, and WorkBuddy (Desktop & CLI)**. Zero external dependencies (Python 3.10+ stdlib only), zero background daemon, strict zero-plaintext-secret guards.
 
-1. **Split 1 monolithic manual into 5 focused skills**: each skill has a crisp, non-overlapping `description`, improving automatic matching during normal coding conversations without manual invocation.
-2. **Live `SessionStart` awareness hook**: automatically detects brand-new empty workspaces (offering quick default setup) or existing `project-memory/` / native memory entries with a lightweight ~40-token pointer + Git summary, alongside a 6-hour throttled GitHub update check.
-3. **Deterministic zero-dependency Python scripts**: scaffolding, workspace probing, rule/skill health diagnostics, third-party extension pre-scanning, and allowlist Git sync are handled by scripts instead of error-prone manual generation.
-4. **Probe-first defaults & inline micro-learning**: initialization inspects existing config/files first and proposes a single default plan for quick approval; when you correct a reusable habit mid-task, the agent finishes the work and offers a 1-line rule candidate at the end.
+## Why v3.0 Exists
 
-## The 5 Focused Skills
+Most AI workflows break when you switch tools or when a new AI standard replaces today's format. v3.0 separates **what you and your AI know** from **how today's client loads it**:
 
-| Skill | When It Triggers | Bundled Scripts / Templates |
-| :--- | :--- | :--- |
-| [co-evo-init](skills/co-evo-init/SKILL.md) | Bootstrapping `<=70`-line global rules & project index, or onboarding a new workspace | [scaffold_project.py](skills/co-evo-init/scripts/scaffold_project.py), starter templates |
-| [co-evo-memory](skills/co-evo-memory/SKILL.md) | Guarding scope, resolving technical forks (`<=3` options), or compacting `project-memory/` | [session_probe.py](skills/co-evo-memory/scripts/session_probe.py) |
-| [co-evo-retro](skills/co-evo-retro/SKILL.md) | Capturing a correction lesson, milestone retro, rule health check, or single-skill blind review | [rule_health_check.py](skills/co-evo-retro/scripts/rule_health_check.py) |
-| [co-evo-audit](skills/co-evo-audit/SKILL.md) | Running automated pre-scan and 5-step review before installing third-party extensions/MCPs | [audit_extension.py](skills/co-evo-audit/scripts/audit_extension.py) |
-| [co-evo-sync](skills/co-evo-sync/SKILL.md) | Allowlist sanitized backup, machine restore, separate Agent Git attribution, or update check | [memory_sync_template.py](skills/co-evo-sync/scripts/memory_sync_template.py), [check_update.py](skills/co-evo-sync/scripts/check_update.py) |
+1. **Carrier-Agnostic Canonical Brain (`~/.co-evo/` & `<repo>/.co-evo/`)**: Your collaboration profile, cross-project patterns, human growth compass, project index, and workspace state live in plain, versioned files—never locked inside a vendor folder or disguised as a `SKILL.md`.
+2. **One-Shot Multi-Host Projection**: `brain_engine.py project --hosts auto` detects every AI tool installed on your machine and compiles your compact `profile.md` (`<= 50` lines) into non-destructive managed blocks (`<!-- co-evo:managed:start v3.0 --> ... <!-- co-evo:managed:end -->`) without touching your existing rules or relying on symlinks. Switch AIs and it already knows you on Turn 1.
+3. **True Two-Way Human-AI Growth**: Captures not only rules for the AI (`profile.md`) and reusable cross-project solutions (`patterns/` with fast index search), but also a restrained human growth compass (`growth/compass.md` + `growth/log.md` for mental models, recurring blind spots, and active focus domains).
+4. **Paradigm-Agnostic Evolution (`co-evo-evolve`)**: Maps durable intents to replaceable carriers in `capabilities/registry.json`. A throttled Capability Radar monitors official host/spec releases, evaluates stronger post-Skill / post-MCP candidates via a 5-axis rubric + mandatory `co-evo-audit` security gate, and migrates adapters/schemas losslessly with automatic rollback backups upon your approval.
+5. **Progressive Two-Layer UX**: Out of the box, start in lightweight mode (`.co-evo/` only, zero extra docs). Opt in to engineering governance (scope guard, `docs/spec.md`, ADRs, security audit, blind review, Git mirror backup) only when needed.
 
-## Repository Structure
+## 2-Minute Quickstart
 
-```text
-agent-co-evolution-skill/
-├── README.md
-├── README_CN.md
-├── LICENSE
-├── .gitignore
-├── .claude-plugin/
-│   ├── marketplace.json                              # Claude Code plugin marketplace catalog
-│   └── plugin.json                                   # Claude Code plugin manifest
-├── hooks/
-│   ├── hooks.json                                    # Unified SessionStart hook config
-│   └── session_start.py                              # Workspace/memory probe + 6h GitHub update check
-└── skills/
-    ├── co-evo-init/                                  # Global rules bootstrap + new project scaffold
-    ├── co-evo-memory/                                # Scope guard + modular project-memory & probe
-    ├── co-evo-retro/                                 # Micro-learn + retro health check + blind review
-    ├── co-evo-audit/                                 # Extension pre-scan & 5-step security audit
-    └── co-evo-sync/                                  # Allowlist sanitized sync + Agent Git attribution
-```
-
-## Installation Across Agents
-
-### One-Command Install (Agent Skills CLI — `npx skills`)
-
+### 1. Install
 ```bash
+# Standard cross-agent install (recommended)
 npx skills add Molinzzj/agent-co-evolution-skill
 ```
 
-### Claude Code / WorkBuddy Code CLI Plugin Marketplace (includes `SessionStart` Hook)
-
+Or via Plugin Marketplace (auto-enables `SessionStart` hook):
 ```bash
 # Claude Code
 /plugin marketplace add Molinzzj/agent-co-evolution-skill
 /plugin install agent-co-evolution@agent-co-evolution-skill
 
-# WorkBuddy Code CLI (compatible with .claude-plugin/plugin.json)
+# WorkBuddy Code CLI
 codebuddy plugin marketplace add Molinzzj/agent-co-evolution-skill
 codebuddy plugin install agent-co-evolution@agent-co-evolution-skill
 ```
 
-> **Note**: Skill instructions and starter templates under `skills/co-evo-*` are written primarily in Simplified Chinese with bilingual frontmatter triggers; modern coding agents apply them natively regardless of your project language.
+### 2. Initialize Once Across All Installed AIs
+Just tell your AI:
+> "Initialize my `~/.co-evo/` personal brain, detect my installed AI hosts, and project my profile across them."
 
-### Manual Copy Across Agents
+Or run directly:
+```bash
+python skills/co-evo-sync/scripts/brain_engine.py detect
+python skills/co-evo-sync/scripts/brain_engine.py init
+python skills/co-evo-sync/scripts/brain_engine.py project --hosts auto
+```
 
-Copy `skills/co-evo-*` into your agent's global or project skills folder (see [Platform Adapters](skills/co-evo-init/references/platform-adapters.md) for details and optional `hooks/session_start.py` wiring):
+### 3. Upgrading from v2.0 (Lossless + Rollback)
+Existing v2.0 `project-memory/SKILL.md` and `docs/state.md` projects keep working immediately. To upgrade a workspace to cross-AI `.co-evo/`:
+```bash
+python skills/co-evo-evolve/scripts/migrate_brain.py migrate-project --workspace <repo> --dry-run
+python skills/co-evo-evolve/scripts/migrate_brain.py migrate-project --workspace <repo>
+```
 
-| Agent | Global Skills Path | Project Skills Path |
-| :--- | :--- | :--- |
-| **Antigravity** | `~/.gemini/config/skills/co-evo-*/` | `<repo>/.agents/skills/co-evo-*/` |
-| **Claude Code** | `~/.claude/skills/co-evo-*/` | `<repo>/.claude/skills/co-evo-*/` |
-| **OpenAI Codex** | `~/.codex/skills/co-evo-*/` | `<repo>/.agents/skills/co-evo-*/` |
-| **Cursor** | `~/.cursor/skills/co-evo-*/` | `<repo>/.cursor/skills/co-evo-*/` |
-| **Gemini CLI** | `~/.gemini/skills/co-evo-*/` | `<repo>/.gemini/skills/co-evo-*/` |
-| **OpenCode** | `~/.config/opencode/skills/co-evo-*/` | `<repo>/.opencode/skills/co-evo-*/` |
-| **WorkBuddy (Desktop / CLI)** | Desktop: `~/.workbuddy/skills/co-evo-*/`<br>CLI: `~/.codebuddy/skills/co-evo-*/` | Desktop: `<repo>/.workbuddy/skills/co-evo-*/`<br>CLI: `<repo>/.codebuddy/skills/co-evo-*/` |
+## The 6 Focused Skills
 
-## Natural Usage Examples
+| Skill | Tier | Responsibility | Deterministic Scripts |
+| :--- | :--- | :--- | :--- |
+| [co-evo-init](skills/co-evo-init/SKILL.md) | Core | Bootstrap `~/.co-evo/` across all installed AIs, or scaffold `<repo>/.co-evo/` (`light` or `standard` tier) | [scaffold_project.py](skills/co-evo-init/scripts/scaffold_project.py) |
+| [co-evo-memory](skills/co-evo-memory/SKILL.md) | Core + Opt-in | Probe/refresh `.co-evo/` project state, search cross-project patterns on demand, and opt-in Scope Guard | [session_probe.py](skills/co-evo-memory/scripts/session_probe.py) |
+| [co-evo-retro](skills/co-evo-retro/SKILL.md) | Core + Opt-in | 1-line post-task capture into `~/.co-evo/`, two-way milestone retros, brain/rule health checks, and Skill blind review | [rule_health_check.py](skills/co-evo-retro/scripts/rule_health_check.py) |
+| [co-evo-evolve](skills/co-evo-evolve/SKILL.md) | Evolution | Capability Radar, 5-axis evaluation of post-Skill/post-MCP paradigms, and approval-gated lossless migration with rollback | [capability_radar.py](skills/co-evo-evolve/scripts/capability_radar.py), [migrate_brain.py](skills/co-evo-evolve/scripts/migrate_brain.py) |
+| [co-evo-audit](skills/co-evo-audit/SKILL.md) | Security Gate | Automated pre-scan (stealth Unicode, prompt injection, exec payloads, manifests, domains) + 5-step risk review | [audit_extension.py](skills/co-evo-audit/scripts/audit_extension.py) |
+| [co-evo-sync](skills/co-evo-sync/SKILL.md) | Core + Opt-in | Multi-host projection engine, sanitized private Git mirror backup/restore of `~/.co-evo/`, and per-commit Agent Git attribution | [brain_engine.py](skills/co-evo-sync/scripts/brain_engine.py), [memory_sync_template.py](skills/co-evo-sync/scripts/memory_sync_template.py), [check_update.py](skills/co-evo-sync/scripts/check_update.py) |
 
-- **Onboard a new project**: *"Inspect this workspace and propose a default project setup, then scaffold the files."*
-- **Guard scope & compact state**: *"Put that new idea in Backlog for now, and update `project-memory/` for the modules we just changed."*
-- **Capture a correction**: *"Always run pytest from `.venv` instead of global python."* (the agent finishes the task and offers a 1-line rule candidate at the end)
-- **Audit a third-party extension**: *"Scan `<local-or-repo-path>` and run the security audit before installing."*
-- **Check rule health & back up**: *"Run a health check on my rules/skills, then run a sanitized sync to my backup repo."*
+## Canonical Directory Layout
+
+```text
+~/.co-evo/                                # Personal brain (host-agnostic SSOT)
+├── manifest.json                         # Schema v3.0 metadata & projection hashes
+├── profile.md                            # <= 50 lines: inline-projected to all installed AIs
+├── patterns/
+│   ├── index.json                        # Fast tag/keyword index (zero body preloading)
+│   └── <pattern-id>.md                   # Reusable cross-project fixes & gotchas
+├── growth/
+│   ├── compass.md                        # <= 50 lines: mental models, blind spots, active focus
+│   └── log.md                            # Compact dated growth milestones
+├── projects/index.md                     # Sanitized cross-project registry
+├── capabilities/registry.json            # Durable Intent -> Current Carrier -> Retirement Trigger
+└── backups/<timestamp>/                  # Automatic pre-migration rollback snapshots
+```
+
+Full multi-host mapping and optional `SessionStart` hook setup: [Cross-Agent Host Projection Guide](skills/co-evo-init/references/platform-adapters.md).
+
+## Running Offline Self-Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
 
 ## License
 
