@@ -168,13 +168,35 @@ def find_project_memory(workspace: Path) -> tuple[str, Path, int] | None:
     return None
 
 
-def check_personal_brain_drift(brain_dir: Path | None = None) -> str | None:
-    """Compare ~/.co-evo/profile.md hash against manifest.json without injecting file contents."""
+def _resolve_brain(brain_dir: Path | None) -> Path:
     if brain_dir is None:
         env_dir = os.environ.get("CO_EVO_HOME", "").strip()
-        b = Path(env_dir).expanduser().resolve() if env_dir else (Path.home() / ".co-evo").resolve()
-    else:
-        b = brain_dir.expanduser().resolve()
+        return Path(env_dir).expanduser().resolve() if env_dir else (Path.home() / ".co-evo").resolve()
+    return brain_dir.expanduser().resolve()
+
+
+def brain_reference_notice(brain_dir: Path | None = None, home: Path | None = None) -> str | None:
+    """Name the canonical profile for hosts that own their memory file.
+
+    WorkBuddy Desktop rewrites its own memory files, so the projector never writes a
+    managed block there (`REFERENCE_ONLY_HOSTS` in `brain_engine.py`). This line is what
+    keeps the profile reachable anyway: it points at the file instead of copying it into
+    host memory. Emitted only when WorkBuddy Desktop is actually installed, so other hosts
+    pay no token cost for a pointer they do not need.
+    """
+    h = (home or Path.home()).expanduser().resolve()
+    if not (h / ".workbuddy").is_dir():
+        return None
+    b = _resolve_brain(brain_dir)
+    if not (b / "profile.md").is_file():
+        return None
+    display = "~/.co-evo/profile.md" if b == (h / ".co-evo").resolve() else (b / "profile.md").as_posix()
+    return f"[Personal Brain] Canonical profile: {display} (read on demand; host memory files are never written)."
+
+
+def check_personal_brain_drift(brain_dir: Path | None = None) -> str | None:
+    """Compare ~/.co-evo/profile.md hash against manifest.json without injecting file contents."""
+    b = _resolve_brain(brain_dir)
 
     manifest_path = b / "manifest.json"
     profile_path = b / "profile.md"
@@ -254,27 +276,29 @@ def probe_workspace(
 ) -> dict[str, Any]:
     """Probe workspace status and return structured result with concise prompt message."""
     drift_notice = check_personal_brain_drift(brain_dir) if check_brain else None
+    ref_notice = brain_reference_notice(brain_dir) if check_brain else None
+    notices = "\n".join(n for n in (drift_notice, ref_notice) if n) or None
 
     try:
         resolved = workspace.resolve()
     except Exception:
-        return {"status": "excluded", "workspace": str(workspace), "message": drift_notice, "details": {}}
+        return {"status": "excluded", "workspace": str(workspace), "message": notices, "details": {}}
 
     if not resolved.is_dir() or resolved == resolved.parent or resolved in get_excluded_roots():
-        return {"status": "excluded", "workspace": str(resolved), "message": drift_notice, "details": {}}
+        return {"status": "excluded", "workspace": str(resolved), "message": notices, "details": {}}
 
     if is_brand_new_workspace(resolved):
         parts = [
             f"[co-evo-init] Empty/new workspace ({resolved.name}). "
             "Offer a concise 1-turn default setup proposal (skip immediately if user wants a quick test and mention `.agent-no-init`)."
         ]
-        if drift_notice:
-            parts.append(drift_notice)
+        if notices:
+            parts.append(notices)
         return {
             "status": "new_workspace",
             "workspace": str(resolved),
             "message": "\n".join(parts),
-            "details": {"brain_drift": bool(drift_notice)},
+            "details": {"brain_drift": bool(drift_notice), "brain_reference": bool(ref_notice)},
         }
 
     found = find_project_memory(resolved)
@@ -282,8 +306,8 @@ def probe_workspace(
         return {
             "status": "none",
             "workspace": str(resolved),
-            "message": drift_notice,
-            "details": {"brain_drift": bool(drift_notice)},
+            "message": notices,
+            "details": {"brain_drift": bool(drift_notice), "brain_reference": bool(ref_notice)},
         }
 
     kind, entry_path, mod_count = found
@@ -291,7 +315,7 @@ def probe_workspace(
         rel_path = entry_path.relative_to(resolved).as_posix()
         mtime = datetime.fromtimestamp(entry_path.stat().st_mtime).strftime("%Y-%m-%d %H:%M")
     except OSError:
-        return {"status": "none", "workspace": str(resolved), "message": drift_notice, "details": {}}
+        return {"status": "none", "workspace": str(resolved), "message": notices, "details": {}}
 
     git_summary = get_git_summary(resolved) if include_git else None
     git_part = f" | Git: {git_summary}" if git_summary else ""
@@ -318,8 +342,8 @@ def probe_workspace(
             "Read on demand (run co-evo-evolve to upgrade to modular .co-evo/)."
         )
 
-    if drift_notice:
-        msg = f"{msg}\n{drift_notice}"
+    if notices:
+        msg = f"{msg}\n{notices}"
 
     return {
         "status": "project_memory",
@@ -333,6 +357,7 @@ def probe_workspace(
             "ref_count": mod_count,
             "git": git_summary,
             "brain_drift": bool(drift_notice),
+            "brain_reference": bool(ref_notice),
         },
     }
 

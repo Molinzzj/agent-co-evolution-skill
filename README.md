@@ -60,6 +60,18 @@ python skills/co-evo-evolve/scripts/migrate_brain.py migrate-project --workspace
 python skills/co-evo-evolve/scripts/migrate_brain.py migrate-project --workspace <repo>
 ```
 
+### 4. Reading the Output (Preview vs. Write)
+Every script prints `VERB` + detail at a fixed column, and `--dry-run` changes the prefix only — never the wording:
+
+```text
+CREATED  ~/.claude/CLAUDE.md (claude)
+[DRY-RUN] CREATED  ~/.claude/CLAUDE.md (claude)
+```
+
+`--json` returns the same strings marker-free plus a top-level `dry_run` flag, so a consumer reads the flag instead of parsing a prefix.
+
+**WorkBuddy Desktop is a reference-only host.** Its `MEMORY.md` belongs to the host, which rewrites it on its own schedule, so `project` reports `REFERENCE  ~/.co-evo/profile.md` and never writes there. The profile still reaches the agent because the `SessionStart` hook names the canonical file to read on demand.
+
 ## The 6 Focused Skills
 
 | Skill | Tier | Responsibility | Deterministic Scripts |

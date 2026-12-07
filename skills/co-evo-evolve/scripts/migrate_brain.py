@@ -32,20 +32,24 @@ SKILL_DIRS = (
 TARGET_SCHEMA_VERSION = "3.0"
 
 DRY_PREFIX = "[DRY-RUN] "
-# Verb field width used by `brain_engine.py` action lines, so output from the two scripts
-# lines up the same way.
-VERB_WIDTH = 9
+# Mirror of `brain_engine.VERB_WIDTH`, used only when the sibling script is missing (a
+# broken install). The test suite asserts the two constants never drift apart.
+_FALLBACK_VERB_WIDTH = 9
 
 
 def _act(verb: str, detail: str) -> str:
-    """Render one action line.
+    """Render one action line through `brain_engine._act`, the suite's single renderer.
 
-    The line carries no dry-run marker: whether the action actually happened is already
-    reported by the top-level `dry_run` flag, and `--json` consumers should not have to
-    strip a prefix out of their data. `main()` adds the marker when printing.
+    Both scripts write into the same logs, so the verb column has exactly one owner
+    instead of one copy per file. The line carries no dry-run marker: whether the action
+    actually happened is reported by the envelope's `dry_run` flag, and `--json`
+    consumers should not have to strip a prefix out of their data. `main()` adds the
+    marker when printing.
     """
-    pad = max(VERB_WIDTH - len(verb), 1)
-    return f"{verb}{' ' * pad}{detail}"
+    engine = _load_brain_engine()
+    if engine is not None:
+        return engine._act(verb, detail)
+    return f"{verb}{' ' * max(_FALLBACK_VERB_WIDTH - len(verb), 1)}{detail}"
 
 
 def _utc_now() -> str:
@@ -68,7 +72,16 @@ def _read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
 
 
+_ENGINE_MODULE: Any | None = None
+_ENGINE_LOADED = False
+
+
 def _load_brain_engine() -> Any | None:
+    """Load the sibling `brain_engine.py` once and cache the result (including failure)."""
+    global _ENGINE_MODULE, _ENGINE_LOADED
+    if _ENGINE_LOADED:
+        return _ENGINE_MODULE
+    _ENGINE_LOADED = True
     candidate = Path(__file__).resolve().parents[2] / "co-evo-sync" / "scripts" / "brain_engine.py"
     if not candidate.is_file():
         return None
@@ -78,6 +91,7 @@ def _load_brain_engine() -> Any | None:
             return None
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
+        _ENGINE_MODULE = mod
         return mod
     except Exception:
         return None

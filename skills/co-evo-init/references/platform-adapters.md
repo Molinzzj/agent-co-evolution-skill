@@ -16,10 +16,12 @@ Run `python skills/co-evo-sync/scripts/brain_engine.py project --hosts auto` to 
 | **Cursor** | `~/.cursor` | UI User Rules only -> auto-exports `~/.co-evo/exports/cursor-user-rules.txt` | `<repo>/.cursor/rules/co-evo.mdc` (`alwaysApply: true`) | `~/.cursor/skills/` · `.cursor/skills/` |
 | **Gemini CLI** | `~/.gemini/settings.json` or `~/.gemini/skills` | `~/.gemini/GEMINI.md` *(deduped with Antigravity)* | `<repo>/GEMINI.md` | `~/.gemini/skills/` · `.gemini/skills/` |
 | **OpenCode** | `~/.config/opencode` | `~/.config/opencode/AGENTS.md` | `<repo>/AGENTS.md` | `~/.config/opencode/skills/` · `.opencode/skills/` |
-| **WorkBuddy Desktop** | `~/.workbuddy` | `~/.workbuddy/user-*-personal/MEMORY.md` *(when profile dir exists)* | `<repo>/.workbuddy/memory/MEMORY.md` | `~/.workbuddy/skills/` · `.workbuddy/skills/` |
+| **WorkBuddy Desktop** | `~/.workbuddy` | **Read-only reference** (host memory is host-owned; `~/.co-evo/profile.md` is named by the `SessionStart` hook) | same (reference only) | `~/.workbuddy/skills/` · `.workbuddy/skills/` |
 | **WorkBuddy Code CLI** | `~/.codebuddy` | `~/.codebuddy/CODEBUDDY.md` | `<repo>/CODEBUDDY.md` | `~/.codebuddy/skills/` · `.codebuddy/skills/` |
 
 > **Zero-duplication rule**: Shared files (such as `~/.gemini/GEMINI.md` or `<repo>/AGENTS.md`) are automatically deduplicated so each managed block is written exactly once.
+
+> **Reference-only hosts**: WorkBuddy Desktop treats `MEMORY.md` as its own file and rewrites it on its own schedule, so a managed block placed there can be reflowed or dropped without notice — and a half-eaten block fails silently. `brain_engine.py project` therefore reports `REFERENCE  ~/.co-evo/profile.md` for that host and leaves the memory file untouched; `detect` shows it as `mode=reference`. The pointer reaches the agent through the `SessionStart` hook, which names the canonical file and says to read it on demand. Do not hand-edit a host's memory file to make the profile "show up" — that is the failure mode this avoids.
 
 ## 2. Optional `SessionStart` Hook Wiring
 

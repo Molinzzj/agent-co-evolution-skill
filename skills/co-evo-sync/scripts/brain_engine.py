@@ -22,6 +22,9 @@ from typing import Any
 
 SCHEMA_VERSION = "3.0"
 DRY_PREFIX = "[DRY-RUN] "
+# Action lines are `verb` + padding to this column + detail. Every script in the suite
+# renders through the same width so a mixed log lines up instead of drifting per file.
+VERB_WIDTH = 9
 PROFILE_MAX_LINES = 50
 GROWTH_COMPASS_MAX_LINES = 50
 PROJECT_STATE_MAX_LINES = 40
@@ -70,6 +73,13 @@ ALL_HOSTS = (
     "workbuddy-desktop",
     "workbuddy-cli",
 )
+
+# Hosts whose "rule file" is really a memory file the host itself owns and rewrites. A
+# managed block written there can be reflowed, summarised, or dropped without notice, and
+# a half-eaten block fails silently — the profile just stops arriving. For these hosts the
+# projection is a read-only pointer at `~/.co-evo/profile.md` (surfaced by the
+# `SessionStart` hook) and the host's own memory file is never touched.
+REFERENCE_ONLY_HOSTS = frozenset({"workbuddy-desktop"})
 
 DEFAULT_PROFILE_MD = """# Personal Collaboration Profile
 
@@ -228,6 +238,18 @@ def default_capabilities_registry() -> dict[str, Any]:
     }
 
 
+def _act(verb: str, detail: str) -> str:
+    """Render one action line: verb left-aligned in a fixed column, then the detail.
+
+    This is the single renderer for the suite (`migrate_brain.py` and
+    `scaffold_project.py` delegate here). The string carries no dry-run marker: the
+    envelope's `dry_run` flag already says whether the action happened, and `--json`
+    consumers must not have to strip a prefix back out of their data. `_print_result()`
+    adds the marker when printing, once, for every subcommand.
+    """
+    return f"{verb}{' ' * max(VERB_WIDTH - len(verb), 1)}{detail}"
+
+
 def _utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -349,22 +371,22 @@ def _patch_profile_env(
     existing = _read_text(profile_path)
     if ENV_PLACEHOLDER not in existing:
         if env_summary in existing:
-            return [f"NOOP     {profile_path} (--env already applied)"], False
-        return [f"NOOP     {profile_path} (no environment placeholder left; edit profile.md directly)"], False
+            return [_act("NOOP", f"{profile_path} (--env already applied)")], False
+        return [_act("NOOP", f"{profile_path} (no environment placeholder left; edit profile.md directly)")], False
 
     # `--env` is placeholder-free (validated by the caller) and every occurrence of
     # ENV_PLACEHOLDER is replaced here, so the content always changes past this point.
     patched = _fill_env_placeholder(existing, env_summary)
 
     if dry_run:
-        return [f"UPDATED  {profile_path} (--env patched in place)"], True
+        return [_act("UPDATED", f"{profile_path} (--env patched in place)")], True
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     backup_dir = brain_dir / "backups" / f"pre-init-{stamp}"
     backup_dir.mkdir(parents=True, exist_ok=True)
     (backup_dir / profile_path.name).write_bytes(profile_path.read_bytes())
     _write_lf(profile_path, patched)
-    return [f"BACKUP   {backup_dir}", f"UPDATED  {profile_path} (--env patched in place)"], True
+    return [_act("BACKUP", str(backup_dir)), _act("UPDATED", f"{profile_path} (--env patched in place)")], True
 
 
 def _template_root() -> Path | None:
@@ -410,6 +432,7 @@ def resolve_brain_dir(brain: Path | None = None, home: Path | None = None) -> Pa
 
 
 def _find_workbuddy_desktop_global(home: Path) -> Path | None:
+    """Locate the host-owned WorkBuddy Desktop memory file (reported, never written)."""
     wb_root = home / ".workbuddy"
     if not wb_root.is_dir():
         return None
@@ -427,21 +450,21 @@ def _host_global_target(host: str, home: Path) -> Path | None:
         "cursor": None,
         "gemini-cli": home / ".gemini" / "GEMINI.md",
         "opencode": home / ".config" / "opencode" / "AGENTS.md",
-        "workbuddy-desktop": _find_workbuddy_desktop_global(home),
+        "workbuddy-desktop": None,
         "workbuddy-cli": home / ".codebuddy" / "CODEBUDDY.md",
     }
     return mapping.get(host)
 
 
-def host_project_target(host: str, workspace: Path) -> Path:
-    mapping: dict[str, Path] = {
+def host_project_target(host: str, workspace: Path) -> Path | None:
+    mapping: dict[str, Path | None] = {
         "antigravity": workspace / "GEMINI.md",
         "claude": workspace / "CLAUDE.md",
         "codex": workspace / "AGENTS.md",
         "cursor": workspace / ".cursor" / "rules" / "co-evo.mdc",
         "gemini-cli": workspace / "GEMINI.md",
         "opencode": workspace / "AGENTS.md",
-        "workbuddy-desktop": workspace / ".workbuddy" / "memory" / "MEMORY.md",
+        "workbuddy-desktop": None,
         "workbuddy-cli": workspace / "CODEBUDDY.md",
         "generic": workspace / "AGENTS.md",
     }
@@ -470,12 +493,18 @@ def detect_hosts(home: Path | None = None, brain: Path | None = None) -> dict[st
     for host in ALL_HOSTS:
         markers = [p for p in detectors[host] if p.exists()]
         installed = bool(markers)
+        reference_only = host in REFERENCE_ONLY_HOSTS
         g_target = _host_global_target(host, h)
-        g_exists = bool(g_target and g_target.is_file())
+        host_memory = _find_workbuddy_desktop_global(h) if host == "workbuddy-desktop" else None
+        # Reference hosts are inspected through the file they own, so `detect` can still
+        # show whether it exists and whether an older release left a managed block behind.
+        # Reading it is fine; writing to it is not.
+        inspect_target = g_target if g_target is not None else host_memory
+        g_exists = bool(inspect_target and inspect_target.is_file())
         has_managed = False
         line_count = 0
-        if g_exists and g_target is not None:
-            txt = _read_text(g_target)
+        if g_exists and inspect_target is not None:
+            txt = _read_text(inspect_target)
             line_count = len(txt.splitlines())
             has_managed = bool(MANAGED_START_RE.search(txt) and MANAGED_END in txt)
         if installed:
@@ -489,6 +518,10 @@ def detect_hosts(home: Path | None = None, brain: Path | None = None) -> dict[st
                 "global_rule_lines": line_count,
                 "has_managed_block": has_managed,
                 "ui_export_only": host == "cursor",
+                "projection_mode": "reference" if reference_only else "managed",
+                # Reported for reference hosts so the user can see which file is theirs,
+                # never as a write target.
+                "host_memory_path": str(host_memory) if host_memory is not None else None,
             }
         )
 
@@ -565,12 +598,12 @@ def init_brain(
                         "`brain_engine.py project --hosts auto` to re-project it."
                     )
                 continue
-            actions.append(f"SKIPPED  {fpath}")
+            actions.append(_act("SKIPPED", str(fpath)))
             continue
         tag = "UPDATED" if existed else "CREATED"
         if not dry_run:
             _write_lf(fpath, content)
-        actions.append(f"{tag}  {fpath}")
+        actions.append(_act(tag, str(fpath)))
         if fpath == profile_path and not existed:
             newly_initialized = True
 
@@ -590,9 +623,9 @@ def init_brain(
         tag = "UPDATED" if manifest_path.exists() else "CREATED"
         if not dry_run:
             _write_lf(manifest_path, json.dumps(manifest, indent=2, ensure_ascii=False))
-        actions.append(f"{tag}  {manifest_path}")
+        actions.append(_act(tag, str(manifest_path)))
     else:
-        actions.append(f"SKIPPED  {manifest_path}")
+        actions.append(_act("SKIPPED", str(manifest_path)))
 
     if newly_initialized:
         hints.append("profile.md created — run `brain_engine.py project --hosts auto` to project it onto your host rule files.")
@@ -734,19 +767,40 @@ def project_brain(
                 tag = "UNCHANGED" if not changed else ("UPDATED" if export_path.exists() else "CREATED")
                 if changed and not dry_run:
                     _write_lf(export_path, content)
-                actions.append(f"{tag}  {export_path} (cursor UI paste export)")
+                actions.append(_act(tag, f"{export_path} (cursor UI paste export)"))
                 managed_records.append(
-                    {"host": host, "path": str(export_path), "sha256": _sha256_text(content), "projected_at": _utc_now()}
+                    {
+                        "host": host,
+                        "path": str(export_path),
+                        "sha256": _sha256_text(content),
+                        "projected_at": _utc_now(),
+                        "mode": "managed",
+                    }
+                )
+                continue
+
+            if host in REFERENCE_ONLY_HOSTS:
+                actions.append(
+                    _act("REFERENCE", f"{profile_path} ({host}: read-only pointer, host memory file untouched)")
+                )
+                managed_records.append(
+                    {
+                        "host": host,
+                        "path": str(profile_path),
+                        "sha256": _sha256_text(block),
+                        "projected_at": _utc_now(),
+                        "mode": "reference",
+                    }
                 )
                 continue
 
             g_path = _host_global_target(host, h)
             if g_path is None:
-                actions.append(f"SKIPPED  {host} (no resolvable global rule path)")
+                actions.append(_act("SKIPPED", f"{host} (no resolvable global rule path)"))
                 continue
             resolved_g = g_path.resolve()
             if resolved_g in seen_paths:
-                actions.append(f"DEDUPED  {resolved_g} ({host} shares target)")
+                actions.append(_act("DEDUPED", f"{resolved_g} ({host} shares target)"))
                 continue
             seen_paths.add(resolved_g)
 
@@ -771,11 +825,17 @@ def project_brain(
                 )
                 if bak is not None:
                     backups.append(str(bak))
-                    actions.append(f"BACKUP   {bak}")
+                    actions.append(_act("BACKUP", str(bak)))
                 _write_preserving_eol(resolved_g, rendered, eol=orig_eol)
-            actions.append(f"{tag}  {resolved_g} ({host})")
+            actions.append(_act(tag, f"{resolved_g} ({host})"))
             managed_records.append(
-                {"host": host, "path": str(resolved_g), "sha256": _sha256_text(rendered), "projected_at": _utc_now()}
+                {
+                    "host": host,
+                    "path": str(resolved_g),
+                    "sha256": _sha256_text(rendered),
+                    "projected_at": _utc_now(),
+                    "mode": "managed",
+                }
             )
 
         manifest_path = b / "manifest.json"
@@ -811,9 +871,18 @@ def project_brain(
         ws_backup_dir = ws / ".co-evo" / "backups" / f"pre-project-{backup_stamp}"
 
         for host in ws_hosts:
-            p_path = host_project_target(host, ws).resolve()
+            if host in REFERENCE_ONLY_HOSTS:
+                actions.append(
+                    _act("REFERENCE", f"{ws_state} (project:{host}: read-only pointer, host memory file untouched)")
+                )
+                continue
+            p_target = host_project_target(host, ws)
+            if p_target is None:
+                actions.append(_act("SKIPPED", f"{host} (no resolvable project rule path)"))
+                continue
+            p_path = p_target.resolve()
             if p_path in seen_ws:
-                actions.append(f"DEDUPED  {p_path} ({host} shares project rule)")
+                actions.append(_act("DEDUPED", f"{p_path} ({host} shares project rule)"))
                 continue
             seen_ws.add(p_path)
             existing = _read_text(p_path) if p_path.is_file() else ""
@@ -841,9 +910,9 @@ def project_brain(
                 )
                 if bak is not None:
                     backups.append(str(bak))
-                    actions.append(f"BACKUP   {bak}")
+                    actions.append(_act("BACKUP", str(bak)))
                 _write_preserving_eol(p_path, rendered, eol=orig_eol)
-            actions.append(f"{tag}  {p_path} (project:{host})")
+            actions.append(_act(tag, f"{p_path} (project:{host})"))
             projected_ws.append(p_path.relative_to(ws).as_posix())
 
         meta_path = ws / ".co-evo" / "meta.json"
@@ -941,7 +1010,7 @@ def remember_entry(
             }
         if not dry_run:
             _write_lf(p_path, updated)
-        actions.append(f"UPDATED  {p_path}")
+        actions.append(_act("UPDATED", str(p_path)))
 
         proj_res = None
         if project_after:
@@ -1004,8 +1073,8 @@ def remember_entry(
         if not dry_run:
             _write_lf(pat_path, pat_doc)
             _write_lf(idx_path, json.dumps(idx_data, indent=2, ensure_ascii=False))
-        actions.append(f"UPDATED  {pat_path}")
-        actions.append(f"UPDATED  {idx_path}")
+        actions.append(_act("UPDATED", str(pat_path)))
+        actions.append(_act("UPDATED", str(idx_path)))
         return {"ok": True, "kind": kind, "pattern_id": pid, "dry_run": dry_run, "actions": actions}
 
     if kind == "growth":
@@ -1019,7 +1088,7 @@ def remember_entry(
             updated = current.rstrip("\n") + "\n" + line
             if not dry_run:
                 _write_lf(log_path, updated)
-            actions.append(f"UPDATED  {log_path}")
+            actions.append(_act("UPDATED", str(log_path)))
             return {"ok": True, "kind": kind, "category": cat, "dry_run": dry_run, "actions": actions}
 
         section_map = {
@@ -1038,7 +1107,7 @@ def remember_entry(
             }
         if not dry_run:
             _write_lf(compass_path, updated)
-        actions.append(f"UPDATED  {compass_path}")
+        actions.append(_act("UPDATED", str(compass_path)))
         return {"ok": True, "kind": kind, "category": cat, "dry_run": dry_run, "actions": actions}
 
     return {"ok": False, "errors": [f"Unknown --kind: {kind}"]}
@@ -1150,6 +1219,7 @@ def brain_status(*, brain: Path | None = None, home: Path | None = None) -> dict
         "pattern_count": pat_count,
         "detected_hosts": det["detected_hosts"],
         "projected_hosts": sorted(projected_hosts),
+        "reference_only_hosts": sorted(h for h in det["detected_hosts"] if h in REFERENCE_ONLY_HOSTS),
         "drift": bool(drift_reasons),
         "drift_reasons": drift_reasons,
     }
@@ -1243,9 +1313,16 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Detected hosts ({len(res['detected_hosts'])}): {', '.join(res['detected_hosts']) or 'none'}")
             for item in res["hosts"]:
                 if item["installed"]:
+                    if item["global_rule_path"]:
+                        target = item["global_rule_path"]
+                    elif item["ui_export_only"]:
+                        target = "UI-export"
+                    else:
+                        target = f"read-only pointer ({item.get('host_memory_path') or 'host memory file'})"
                     print(
-                        f"  - {item['host']}: {item['global_rule_path'] or 'UI-export'} "
-                        f"(exists={item['global_rule_exists']}, managed={item['has_managed_block']})"
+                        f"  - {item['host']}: {target} "
+                        f"(exists={item['global_rule_exists']}, managed={item['has_managed_block']}, "
+                        f"mode={item.get('projection_mode', 'managed')})"
                     )
         return 0
 
@@ -1327,6 +1404,12 @@ def main(argv: list[str] | None = None) -> int:
                     f"Schema: v{res['schema_version']} | Profile: {res['profile_lines']}/{res['profile_limit']} lines | "
                     f"Patterns: {res['pattern_count']} | Drift: {res['drift']}"
                 )
+                if res.get("reference_only_hosts"):
+                    print(
+                        "  [REFERENCE] "
+                        + ", ".join(res["reference_only_hosts"])
+                        + ": read-only pointer to profile.md (host memory files are never written)."
+                    )
                 for r in res.get("drift_reasons", []):
                     print(f"  [DRIFT] {r}")
         return 0

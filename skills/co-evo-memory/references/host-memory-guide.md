@@ -16,6 +16,8 @@ Only when working strictly in one AI client without modular docs, pass `--native
 - **WorkBuddy Desktop**: `<repo>/.workbuddy/memory/MEMORY.md` (`<= 3000` chars) + daily `YYYY-MM-DD.md`.
 - **WorkBuddy Code CLI**: `CODEBUDDY.md` + `~/.codebuddy/memories/<project-id>/MEMORY.md`.
 
+`MEMORY.md` is host-owned in both WorkBuddy clients: the host writes it, summarises it, and may replace it. co-evo therefore treats those files as **read-only references** — `brain_engine.py project` emits `REFERENCE` and never writes a managed block into them, and `scaffold_project.py` leaves `<repo>/.workbuddy/memory/` alone. `<repo>/.co-evo/state.md` stays the project source of truth even there, and the `SessionStart` hook names `~/.co-evo/profile.md` so the agent reads it on demand.
+
 ## 3. Onboarding an Existing Repo or Upgrading v2.0
 1. **Top-Level Scan Only**: Inspect top-level folders, entry files, and existing docs (never read the whole repo).
 2. **Legacy v2.0 Upgrade**: If `.*/skills/project-memory/SKILL.md` or `docs/state.md` already exists, run `co-evo-evolve` (`migrate_brain.py migrate-project --workspace <repo> --dry-run`) to upgrade losslessly into `.co-evo/` with an automatic rollback backup.

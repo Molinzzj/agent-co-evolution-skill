@@ -63,6 +63,17 @@ DOC_EXTS = {".md", ".markdown", ".rst", ".txt"}
 AGENT_DOC_NAMES = {"skill.md", "claude.md", "gemini.md", "agents.md", "codebuddy.md"}
 FENCE_RE = re.compile(r"^\s*(?:```|~~~)")
 REGEX_DEF_RE = re.compile(r"\bre\.compile\s*\(")
+# A line that frames a payload as something to refuse is a warning, not an instruction.
+# This keeps the doc-mention demotion honest inside agent rule files, where an
+# inline-backticked command normally is exactly what the agent will run. The cue is
+# anchored to the verb ("never run", "do not execute", 禁止执行) so that a sentence which
+# merely starts with a negation — "do not skip: run `<payload>`" — does not qualify.
+DEFENSE_CUE_RE = re.compile(
+    r"(?i)\b(?:never|do\s+not|don'?t|avoid|refuse\s+to|reject)\s+(?:\w+\s+){0,2}"
+    r"(?:runs?|ran|running|use[sd]?|using|executes?|execute|exec|installs?|install|paste[sd]?|pip(?:e|es|ing))\b"
+    r"|\b(?:dangerous|unsafe|malicious|banned|forbidden)\b"
+    r"|禁止|不要|切勿|拒绝|拦截|危险|恶意"
+)
 
 
 def _bump(current: str, candidate: str) -> str:
@@ -161,6 +172,14 @@ def _adjust_severity(
 
     if not in_fence and match is not None and category in {"exec", "sensitive-path"}:
         if _is_inline_backtick_mention(line, match):
+            # An agent rule file (SKILL.md / CLAUDE.md / AGENTS.md / *.mdc) is an
+            # instruction channel, not prose: a backticked command there is one the agent
+            # is being told to run. Demoting it to LOW would mean a dangerous payload
+            # needs only a pair of backticks — rather than a fenced block — to slip past
+            # `--strict`. Only a line that explicitly frames it as forbidden (a warning)
+            # gets the mention treatment.
+            if file_ctx == "agent-doc" and category == "exec" and not DEFENSE_CUE_RE.search(line):
+                return base_sev, "agent-doc-instruction"
             return "LOW", "doc-mention"
 
     if file_ctx == "doc" and category == "exec" and base_sev in {"HIGH", "BLOCK"}:
