@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Works with any Agent Skills client. Pre-scan script requires Python 3.10+."
 metadata:
   author: Molinzzj
-  version: "3.0.1"
+  version: "3.0.2"
 ---
 
 # Extension & Adapter Security Audit (`co-evo-audit`)

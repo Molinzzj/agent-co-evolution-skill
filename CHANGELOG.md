@@ -4,15 +4,22 @@ All notable changes to `agent-co-evolution-skill` are documented in this file.
 
 > **v3.x Schema Freeze**: The `~/.co-evo/` and `<repo>/.co-evo/` directory layouts and `schema_version: "3.0"` file formats are frozen for the entire v3.x series. Subsequent v3.x releases are strictly backward-compatible bug fixes and additive enhancements.
 
-## [Unreleased]
+## [3.0.2] - 2026-12-07
 
 ### Fixed
 - **`init --env` on an existing brain (`brain_engine.py`)**: `init` skips every file that already exists, so a second `init --env "<OS / shell / tools>"` silently did nothing — while the projection error told the user to re-run exactly that command. `--env` now patches an existing `profile.md` in place (backing it up to `~/.co-evo/backups/pre-init-<timestamp>/` first), reports `NOOP` when the placeholder is already gone, and preserves any manual edits around it. The projection error message now names the working remedy.
 - **SessionStart hook on PowerShell 5.1 (`hooks/`)**: the `python3 … || python …` fallback chain is a parser error in PowerShell 5.1, so hosts that run hooks through it lost the probe/update/radar checks silently. Added [`hooks/hooks.powershell.json`](hooks/hooks.powershell.json) (single interpreter call, no shell operators, verified `rc=0` under PowerShell 5.1) and [`hooks/README.md`](hooks/README.md) documenting the shell × interpreter matrix. The default `hooks.json` is unchanged, because no single sequencing operator is valid in POSIX sh, `cmd.exe` and PowerShell 5.1 at once.
+- **Unreachable branch in `_patch_profile_env` (`brain_engine.py`)**: the `patched == existing` check could never fire — `--env` is validated to be placeholder-free and every occurrence of the placeholder is replaced. Removed, and replaced with a comment stating the invariant it was guarding.
 
 ### Added
+- **Post-`init` projection hint (`brain_engine.py`)**: `init` now returns a `hints` list, printed as `[HINT] …` in text mode and available to agents in `--json` mode. It fires when `profile.md` is first created and when `--env` patches it, naming the exact re-projection command — previously a patched profile left `status` reporting `DRIFT` with nothing telling the user why or what to run next.
 - Regression test for in-place `--env` patching (backup created once, manual edits preserved, second run reports `NOOP`, projection then succeeds).
 - Invariant test asserting the PowerShell hook variant stays operator-free and structurally identical to the default hook.
+- Regression test asserting `--dry-run` and the real run emit the same verb for the same action.
+
+### Changed
+- **One dry-run vocabulary across scripts (`migrate_brain.py`)**: `--dry-run` used `WOULD-CREATE` / `WOULD-REMOVE` / `WOULD-UPGRADE`, while `brain_engine.py` and `memory_sync_template.py` used a `[DRY-RUN] ` prefix on the normal verbs. `migrate_brain.py` now renders actions through a single helper, so a dry run differs from the real run by the marker only — `[DRY-RUN] CREATED` becomes `CREATED`. No behaviour change, only output readability.
+- **Release version has a single source of truth (`tests/test_v3_suite.py`)**: the version assertions hardcoded `3.0.1` in four places, so every release required editing the test as well. They now read `plugin.json` and assert `marketplace.json` and all six `SKILL.md` files against it, turning the bump into one edit plus a consistency check.
 
 ## [3.0.1] - 2026-12-07
 

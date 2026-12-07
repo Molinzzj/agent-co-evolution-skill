@@ -31,6 +31,22 @@ SKILL_DIRS = (
 
 TARGET_SCHEMA_VERSION = "3.0"
 
+DRY_PREFIX = "[DRY-RUN] "
+# Verb field width used by `brain_engine.py` action lines, so output from the two scripts
+# lines up the same way.
+VERB_WIDTH = 9
+
+
+def _act(verb: str, detail: str, *, dry_run: bool = False) -> str:
+    """Render one action line.
+
+    A dry run only prepends a marker: the same action therefore reads identically
+    before and after the real run, instead of switching to a separate `WOULD-*`
+    vocabulary that users have to translate in their head.
+    """
+    pad = max(VERB_WIDTH - len(verb), 1)
+    return f"{DRY_PREFIX if dry_run else ''}{verb}{' ' * pad}{detail}"
+
 
 def _utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -169,11 +185,11 @@ def migrate_project(
         existing_to_backup.append(mdc)
 
     if dry_run:
-        actions.append(f"WOULD-BACKUP  {len(existing_to_backup)} file(s) -> {backup_dir}")
-        actions.append(f"WOULD-CREATE  {state_dst} (from {legacy_entry.relative_to(ws).as_posix()})")
+        actions.append(_act("BACKUP", f"{len(existing_to_backup)} file(s) -> {backup_dir}", dry_run=True))
+        actions.append(_act("CREATED", f"{state_dst} (from {legacy_entry.relative_to(ws).as_posix()})", dry_run=True))
         for mod_src in legacy_modules:
-            actions.append(f"WOULD-COPY    {mod_src.relative_to(ws).as_posix()} -> .co-evo/modules/{mod_src.name}")
-        actions.append(f"WOULD-CREATE  {meta_dst}")
+            actions.append(_act("COPIED", f"{mod_src.relative_to(ws).as_posix()} -> .co-evo/modules/{mod_src.name}", dry_run=True))
+        actions.append(_act("CREATED", str(meta_dst), dry_run=True))
         return {
             "ok": True,
             "dry_run": True,
@@ -183,15 +199,15 @@ def migrate_project(
         }
 
     _backup_files(ws, backup_dir, existing_to_backup, [p for p in new_files_planned if not p.exists()])
-    actions.append(f"BACKUP   {backup_dir}")
+    actions.append(_act("BACKUP", str(backup_dir)))
 
     _write_lf(state_dst, converted_state)
-    actions.append(f"CREATED  {state_dst}")
+    actions.append(_act("CREATED", str(state_dst)))
 
     for mod_src in legacy_modules:
         mod_dst = co_evo_dir / "modules" / mod_src.name
         _write_lf(mod_dst, _read_text(mod_src))
-        actions.append(f"COPIED   {mod_dst}")
+        actions.append(_act("COPIED", str(mod_dst)))
 
     # Lossless invariant check: every legacy module must exist with normalized content preserved
     for mod_src in legacy_modules:
@@ -207,7 +223,7 @@ def migrate_project(
     if missing_gi:
         sep = "" if (not gi_raw or gi_raw.endswith("\n")) else "\n"
         _write_lf(gi_path, gi_raw + sep + "\n# Added by co-evo-evolve migration\n" + "\n".join(missing_gi) + "\n")
-        actions.append(f"UPDATED  {gi_path}")
+        actions.append(_act("UPDATED", str(gi_path)))
 
     meta = {
         "schema_version": TARGET_SCHEMA_VERSION,
@@ -220,7 +236,7 @@ def migrate_project(
         "updated_at": _utc_now(),
     }
     _write_lf(meta_dst, json.dumps(meta, indent=2, ensure_ascii=False))
-    actions.append(f"CREATED  {meta_dst}")
+    actions.append(_act("CREATED", str(meta_dst)))
 
     engine = _load_brain_engine()
     if engine is not None:
@@ -272,10 +288,10 @@ def migrate_personal(
         )
 
     if dry_run:
-        actions.append(f"WOULD-INIT    {b}")
-        actions.append(f"WOULD-IMPORT  {src_rules} -> {b / 'profile.md'}")
+        actions.append(_act("CREATED", str(b), dry_run=True))
+        actions.append(_act("IMPORTED", f"{src_rules} -> {b / 'profile.md'}", dry_run=True))
         if from_index is not None:
-            actions.append(f"WOULD-IMPORT  {from_index} -> {b / 'projects' / 'index.md'}")
+            actions.append(_act("IMPORTED", f"{from_index} -> {b / 'projects' / 'index.md'}", dry_run=True))
         return {"ok": True, "dry_run": True, "brain_dir": str(b), "warnings": warnings, "actions": actions}
 
     init_res = engine.init_brain(brain=b, home=h, dry_run=False)
@@ -285,10 +301,10 @@ def migrate_personal(
     backup_dir = b / "backups" / backup_id
     existing = [p for p in (b / "profile.md", b / "projects" / "index.md", b / "manifest.json") if p.is_file()]
     _backup_files(b, backup_dir, existing, [])
-    actions.append(f"BACKUP   {backup_dir}")
+    actions.append(_act("BACKUP", str(backup_dir)))
 
     _write_lf(b / "profile.md", rules_text)
-    actions.append(f"IMPORTED {b / 'profile.md'}")
+    actions.append(_act("IMPORTED", str(b / "profile.md")))
 
     if from_index is not None:
         src_idx = from_index.expanduser().resolve()
@@ -298,7 +314,7 @@ def migrate_personal(
             if idx_hits:
                 return {"ok": False, "errors": [f"Secret pattern blocked in {src_idx}: {', '.join(idx_hits[:5])}"]}
             _write_lf(b / "projects" / "index.md", idx_text)
-            actions.append(f"IMPORTED {b / 'projects' / 'index.md'}")
+            actions.append(_act("IMPORTED", str(b / "projects" / "index.md")))
 
     return {
         "ok": True,
@@ -321,7 +337,7 @@ def upgrade_schema(*, brain: Path | None = None, home: Path | None = None, dry_r
     manifest = json.loads(_read_text(manifest_path))
     cur_ver = str(manifest.get("schema_version") or "2.0")
     if cur_ver == TARGET_SCHEMA_VERSION:
-        return {"ok": True, "already_latest": True, "schema_version": cur_ver, "actions": [f"UP-TO-DATE  schema v{cur_ver}"]}
+        return {"ok": True, "already_latest": True, "schema_version": cur_ver, "actions": [_act("UP-TO-DATE", f"schema v{cur_ver}")]}
 
     actions: list[str] = []
     if dry_run:
@@ -330,14 +346,14 @@ def upgrade_schema(*, brain: Path | None = None, home: Path | None = None, dry_r
             "dry_run": True,
             "from_version": cur_ver,
             "to_version": TARGET_SCHEMA_VERSION,
-            "actions": [f"WOULD-UPGRADE  {b} schema v{cur_ver} -> v{TARGET_SCHEMA_VERSION} with full backup"],
+            "actions": [_act("UPGRADED", f"{b} schema v{cur_ver} -> v{TARGET_SCHEMA_VERSION} with full backup", dry_run=True)],
         }
 
     backup_id = _timestamp_id()
     backup_dir = b / "backups" / backup_id
     all_files = [p for p in sorted(b.rglob("*")) if p.is_file() and "backups" not in p.relative_to(b).parts]
     _backup_files(b, backup_dir, all_files, [])
-    actions.append(f"BACKUP   {backup_dir}")
+    actions.append(_act("BACKUP", str(backup_dir)))
 
     # Ensure all v3.0 required structures exist without touching existing knowledge content
     if engine is not None:
@@ -348,7 +364,7 @@ def upgrade_schema(*, brain: Path | None = None, home: Path | None = None, dry_r
     manifest["upgraded_from"] = cur_ver
     manifest["updated_at"] = _utc_now()
     _write_lf(manifest_path, json.dumps(manifest, indent=2, ensure_ascii=False))
-    actions.append(f"UPGRADED {manifest_path} -> v{TARGET_SCHEMA_VERSION}")
+    actions.append(_act("UPGRADED", f"{manifest_path} -> v{TARGET_SCHEMA_VERSION}"))
 
     return {"ok": True, "from_version": cur_ver, "to_version": TARGET_SCHEMA_VERSION, "backup_id": backup_id, "actions": actions}
 
@@ -374,7 +390,7 @@ def rollback(*, target: Path, backup_id: str, dry_run: bool = False) -> dict[str
         if dst.is_file():
             if not dry_run:
                 dst.unlink()
-            actions.append(f"{'WOULD-REMOVE' if dry_run else 'REMOVED '} {dst}")
+            actions.append(_act("REMOVED", str(dst), dry_run=dry_run))
 
     for item in manifest.get("saved_files", []):
         orig_rel = item["orig_rel"]
@@ -386,7 +402,7 @@ def rollback(*, target: Path, backup_id: str, dry_run: bool = False) -> dict[str
             if not dry_run:
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(snap, dst)
-            actions.append(f"{'WOULD-RESTORE' if dry_run else 'RESTORED'} {dst}")
+            actions.append(_act("RESTORED", str(dst), dry_run=dry_run))
 
     return {"ok": True, "dry_run": dry_run, "backup_id": backup_id, "actions": actions}
 
