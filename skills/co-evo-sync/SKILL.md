@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Works with any Agent Skills client. Scripts require Python 3.10+ (and Git for backup/restore)."
 metadata:
   author: Molinzzj
-  version: "3.0.1"
+  version: "3.0.2"
 ---
 
 # Multi-Host Projection, Backup & Agent Attribution (`co-evo-sync`)

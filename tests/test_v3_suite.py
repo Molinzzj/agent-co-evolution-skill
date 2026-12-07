@@ -6,6 +6,7 @@ without touching the host user's real home directory or network.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 import subprocess
@@ -439,9 +440,13 @@ class TestCoEvolutionV3(unittest.TestCase):
     def test_07_repo_wide_v3_invariants(self) -> None:
         pj = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         mj = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
-        self.assertEqual(pj["version"], "3.0.1")
-        self.assertEqual(mj["metadata"]["version"], "3.0.1")
-        self.assertEqual(mj["plugins"][0]["version"], "3.0.1")
+        # plugin.json is the single source of truth for the release version; every other
+        # copy is asserted against it instead of being hardcoded, so a bump cannot leave a
+        # stale manifest or SKILL.md behind (and no test edit is needed to cut a release).
+        release_version = pj["version"]
+        self.assertRegex(release_version, r"^\d+\.\d+\.\d+$", "plugin.json version must be semver")
+        self.assertEqual(mj["metadata"]["version"], release_version)
+        self.assertEqual(mj["plugins"][0]["version"], release_version)
 
         # Cross-platform hook launcher must probe python3 before falling back to python
         hk_cfg = json.loads((REPO_ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))
@@ -460,7 +465,7 @@ class TestCoEvolutionV3(unittest.TestCase):
             self.assertNotIn(b"\r\n", raw, f"CRLF in {rel}")
             text = raw.decode("utf-8")
             self.assertLessEqual(len(text.splitlines()), 70, f"{rel} exceeds 70 lines")
-            self.assertIn('version: "3.0.1"', text, f"{rel} version mismatch")
+            self.assertIn(f'version: "{release_version}"', text, f"{rel} version mismatch")
 
         # All relative markdown links resolve & zero banned buzzwords
         for md in sorted(REPO_ROOT.rglob("*.md")):
@@ -569,8 +574,10 @@ class TestCoEvolutionV3(unittest.TestCase):
 
     def test_10_init_env_patches_existing_profile_in_place(self) -> None:
         self._seed_fake_hosts()
-        r_init = _run([sys.executable, str(BRAIN_SCRIPT), "init", "--home", str(self.fake_home)])
+        r_init = _run([sys.executable, str(BRAIN_SCRIPT), "init", "--home", str(self.fake_home), "--json"])
         self.assertEqual(r_init.returncode, 0, r_init.stderr)
+        # A fresh profile leaves the user one step from a working setup; say so
+        self.assertTrue(any("project --hosts auto" in h for h in json.loads(r_init.stdout)["hints"]))
 
         profile = self.brain / "profile.md"
         placeholder = "<OS / Shell / primary tools or domains>"
@@ -606,6 +613,8 @@ class TestCoEvolutionV3(unittest.TestCase):
         self.assertEqual(r_dry.returncode, 0, r_dry.stderr)
         dry_actions = [a for a in json.loads(r_dry.stdout)["actions"] if "profile.md" in a]
         self.assertTrue(any(a.startswith("UPDATED") for a in dry_actions), dry_actions)
+        # ...and tell the user a re-projection is now due, instead of leaving a silent DRIFT
+        self.assertTrue(any("project --hosts auto" in h for h in json.loads(r_dry.stdout)["hints"]))
         self.assertIn(placeholder, profile.read_text(encoding="utf-8"))
         self.assertEqual(len(sorted((self.brain / "backups").glob("pre-init-*"))), 0)
 
@@ -640,6 +649,7 @@ class TestCoEvolutionV3(unittest.TestCase):
         ])
         self.assertEqual(r_again.returncode, 0, r_again.stderr)
         self.assertTrue(any(a.startswith("NOOP") for a in json.loads(r_again.stdout)["actions"]))
+        self.assertEqual(json.loads(r_again.stdout)["hints"], [])
         self.assertEqual(len(sorted((self.brain / "backups").glob("pre-init-*"))), 1)
 
         # Non-environment placeholders should not misleadingly suggest `init --env`
@@ -667,6 +677,50 @@ class TestCoEvolutionV3(unittest.TestCase):
 
         # Same loader body, so the two variants cannot drift apart
         self.assertEqual(safe_cmd, default_cmd.split(" || ")[1].strip())
+
+    def test_12_dry_run_shares_the_action_vocabulary(self) -> None:
+        v2_proj = self.tmp / "vocab_v2"
+        v2_proj.mkdir()
+        r_leg = _run([
+            sys.executable, str(SCAFFOLD_SCRIPT),
+            "--target", str(v2_proj),
+            "--host", "antigravity",
+            "--modules", "parser",
+            "--legacy-skill-memory",
+        ])
+        self.assertEqual(r_leg.returncode, 0, r_leg.stderr)
+
+        def actions(*extra: str) -> list[str]:
+            res = _run([
+                sys.executable, str(MIGRATE_SCRIPT), "migrate-project",
+                "--workspace", str(v2_proj), "--home", str(self.fake_home), "--json", *extra,
+            ])
+            self.assertEqual(res.returncode, 0, res.stderr)
+            return json.loads(res.stdout)["actions"]
+
+        preview = actions("--dry-run")
+        applied = actions()
+        self.assertTrue(preview)
+
+        # A dry run differs from the real run by the marker only, never by a second
+        # vocabulary — users compare the preview against what actually happened.
+        for line in preview:
+            self.assertTrue(line.startswith("[DRY-RUN] "), line)
+            self.assertNotIn("WOULD", line)
+
+        preview_verbs = {line.split()[1] for line in preview}
+        applied_verbs = {line.split()[0] for line in applied}
+        self.assertLessEqual(preview_verbs, applied_verbs, (preview_verbs, applied_verbs))
+
+        # Single alignment rule for both modes
+        spec = importlib.util.spec_from_file_location("migrate_brain_under_test", MIGRATE_SCRIPT)
+        self.assertIsNotNone(spec)
+        mb = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+        spec.loader.exec_module(mb)  # type: ignore[union-attr]
+        self.assertEqual(mb._act("CREATED", "x"), "CREATED  x")
+        self.assertEqual(mb._act("CREATED", "x", dry_run=True), "[DRY-RUN] CREATED  x")
+        self.assertEqual(mb._act("RESTORED", "x", dry_run=True), "[DRY-RUN] RESTORED x")
+        self.assertEqual(mb._act("UP-TO-DATE", "x"), "UP-TO-DATE x")
 
 
 if __name__ == "__main__":

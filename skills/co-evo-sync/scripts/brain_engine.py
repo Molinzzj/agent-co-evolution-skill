@@ -334,32 +334,36 @@ def _patch_profile_env(
     env_summary: str,
     *,
     dry_run: bool = False,
-) -> list[str]:
+) -> tuple[list[str], bool]:
     """Apply `init --env` to an already existing profile.md, backing it up first.
 
     `init` skips every file that already exists, so without this path a user who ran
     `init` once can never apply `--env` afterwards: the projection error tells them to
     re-run `init --env`, which silently no-ops and leaves them stuck.
+
+    Returns `(actions, changed)`; `changed` is True when profile.md will differ from its
+    current content after this call (including a dry run), so the caller can tell the user
+    that a re-projection is now due.
     """
     existing = _read_text(profile_path)
     if ENV_PLACEHOLDER not in existing:
         if env_summary in existing:
-            return [f"NOOP     {profile_path} (--env already applied)"]
-        return [f"NOOP     {profile_path} (no environment placeholder left; edit profile.md directly)"]
+            return [f"NOOP     {profile_path} (--env already applied)"], False
+        return [f"NOOP     {profile_path} (no environment placeholder left; edit profile.md directly)"], False
 
+    # `--env` is placeholder-free (validated by the caller) and every occurrence of
+    # ENV_PLACEHOLDER is replaced here, so the content always changes past this point.
     patched = _fill_env_placeholder(existing, env_summary)
-    if patched == existing:
-        return [f"NOOP     {profile_path} (--env already applied)"]
 
     if dry_run:
-        return [f"UPDATED  {profile_path} (--env patched in place)"]
+        return [f"UPDATED  {profile_path} (--env patched in place)"], True
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     backup_dir = brain_dir / "backups" / f"pre-init-{stamp}"
     backup_dir.mkdir(parents=True, exist_ok=True)
     (backup_dir / profile_path.name).write_bytes(profile_path.read_bytes())
     _write_lf(profile_path, patched)
-    return [f"BACKUP   {backup_dir}", f"UPDATED  {profile_path} (--env patched in place)"]
+    return [f"BACKUP   {backup_dir}", f"UPDATED  {profile_path} (--env patched in place)"], True
 
 
 def _template_root() -> Path | None:
@@ -509,17 +513,19 @@ def init_brain(
     h = (home or Path.home()).expanduser().resolve()
     b = resolve_brain_dir(brain, h)
     actions: list[str] = []
+    hints: list[str] = []
 
     if env.strip():
         secret_hits = scan_text_for_secrets(env)
         if secret_hits:
-            return {"ok": False, "errors": [f"Refused to save secret pattern in --env ({', '.join(secret_hits[:5])})"], "actions": actions}
+            return {"ok": False, "errors": [f"Refused to save secret pattern in --env ({', '.join(secret_hits[:5])})"], "actions": actions, "hints": hints}
         env_placeholders = find_template_placeholders(env)
         if env_placeholders:
             return {
                 "ok": False,
                 "errors": [f"Refused to save unfilled placeholder in --env ({', '.join(env_placeholders[:3])})"],
                 "actions": actions,
+                "hints": hints,
             }
 
     profile_text = _load_template_or_default("profile.md", DEFAULT_PROFILE_MD)
@@ -545,11 +551,18 @@ def init_brain(
     ]
 
     profile_path = b / "profile.md"
+    newly_initialized = False
     for fpath, content in files_to_create:
         existed = fpath.exists()
         if existed and not force:
             if fpath == profile_path and env.strip():
-                actions.extend(_patch_profile_env(b, fpath, env.strip(), dry_run=dry_run))
+                patch_actions, changed = _patch_profile_env(b, fpath, env.strip(), dry_run=dry_run)
+                actions.extend(patch_actions)
+                if changed:
+                    hints.append(
+                        "profile.md now differs from the last host projection — run "
+                        "`brain_engine.py project --hosts auto` to re-project it."
+                    )
                 continue
             actions.append(f"SKIPPED  {fpath}")
             continue
@@ -557,6 +570,8 @@ def init_brain(
         if not dry_run:
             _write_lf(fpath, content)
         actions.append(f"{tag}  {fpath}")
+        if fpath == profile_path and not existed:
+            newly_initialized = True
 
     manifest_path = b / "manifest.json"
     if not manifest_path.exists() or force:
@@ -578,7 +593,10 @@ def init_brain(
     else:
         actions.append(f"SKIPPED  {manifest_path}")
 
-    return {"ok": True, "brain_dir": str(b), "dry_run": dry_run, "actions": actions}
+    if newly_initialized:
+        hints.append("profile.md created — run `brain_engine.py project --hosts auto` to project it onto your host rule files.")
+
+    return {"ok": True, "brain_dir": str(b), "dry_run": dry_run, "actions": actions, "hints": hints}
 
 
 def upsert_managed_block(
@@ -1229,6 +1247,8 @@ def main(argv: list[str] | None = None) -> int:
             prefix = "[DRY-RUN] " if args.dry_run else ""
             for act in res["actions"]:
                 print(f"{prefix}{act}")
+            for hint in res.get("hints", []):
+                print(f"[HINT] {hint}")
         return 0 if res.get("ok") else 1
 
     if args.command == "project":
