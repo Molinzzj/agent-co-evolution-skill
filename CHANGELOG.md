@@ -4,6 +4,16 @@ All notable changes to `agent-co-evolution-skill` are documented in this file.
 
 > **v3.x Schema Freeze**: The `~/.co-evo/` and `<repo>/.co-evo/` directory layouts and `schema_version: "3.0"` file formats are frozen for the entire v3.x series. Subsequent v3.x releases are strictly backward-compatible bug fixes and additive enhancements.
 
+## [Unreleased]
+
+### Fixed
+- **`init --env` on an existing brain (`brain_engine.py`)**: `init` skips every file that already exists, so a second `init --env "<OS / shell / tools>"` silently did nothing — while the projection error told the user to re-run exactly that command. `--env` now patches an existing `profile.md` in place (backing it up to `~/.co-evo/backups/pre-init-<timestamp>/` first), reports `NOOP` when the placeholder is already gone, and preserves any manual edits around it. The projection error message now names the working remedy.
+- **SessionStart hook on PowerShell 5.1 (`hooks/`)**: the `python3 … || python …` fallback chain is a parser error in PowerShell 5.1, so hosts that run hooks through it lost the probe/update/radar checks silently. Added [`hooks/hooks.powershell.json`](hooks/hooks.powershell.json) (single interpreter call, no shell operators, verified `rc=0` under PowerShell 5.1) and [`hooks/README.md`](hooks/README.md) documenting the shell × interpreter matrix. The default `hooks.json` is unchanged, because no single sequencing operator is valid in POSIX sh, `cmd.exe` and PowerShell 5.1 at once.
+
+### Added
+- Regression test for in-place `--env` patching (backup created once, manual edits preserved, second run reports `NOOP`, projection then succeeds).
+- Invariant test asserting the PowerShell hook variant stays operator-free and structurally identical to the default hook.
+
 ## [3.0.1] - 2026-12-07
 
 ### Fixed
