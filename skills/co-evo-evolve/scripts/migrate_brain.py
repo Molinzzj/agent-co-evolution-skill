@@ -60,6 +60,25 @@ def _timestamp_id() -> str:
     return datetime.now().strftime("%Y%m%d-%H%M%S")
 
 
+def _unique_backup_dir(parent: Path, stem: str) -> Path:
+    """Return a backup directory path that does not already exist.
+
+    Delegates to `brain_engine._unique_backup_dir` so both CLIs suffix collisions the same
+    way. Backup ids are stamped to the second, and a second run inside the same second
+    would otherwise write into the first run's directory and overwrite its snapshots.
+    """
+    engine = _load_brain_engine()
+    if engine is not None:
+        return engine._unique_backup_dir(parent, stem)
+    if not (parent / stem).exists():
+        return parent / stem
+    for i in range(1, 1000):
+        candidate = parent / f"{stem}-{i}"
+        if not candidate.exists():
+            return candidate
+    return parent / f"{stem}-{datetime.now().strftime('%f')}"
+
+
 def _write_lf(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     normalized = text.replace("\r\n", "\n").replace("\r", "\n")
@@ -168,8 +187,8 @@ def migrate_project(
 
     kind, legacy_entry = legacy
     actions: list[str] = []
-    backup_id = _timestamp_id()
-    backup_dir = ws / ".co-evo" / "backups" / backup_id
+    backup_dir = _unique_backup_dir(ws / ".co-evo" / "backups", _timestamp_id())
+    backup_id = backup_dir.name
 
     legacy_modules: list[Path] = []
     if kind == "v2-project-memory":
@@ -317,8 +336,8 @@ def migrate_personal(
     init_res = engine.init_brain(brain=b, home=h, dry_run=False)
     actions.extend(init_res.get("actions", []))
 
-    backup_id = _timestamp_id()
-    backup_dir = b / "backups" / backup_id
+    backup_dir = _unique_backup_dir(b / "backups", _timestamp_id())
+    backup_id = backup_dir.name
     existing = [p for p in (b / "profile.md", b / "projects" / "index.md", b / "manifest.json") if p.is_file()]
     _backup_files(b, backup_dir, existing, [])
     actions.append(_act("BACKUP", str(backup_dir)))
@@ -375,8 +394,8 @@ def upgrade_schema(*, brain: Path | None = None, home: Path | None = None, dry_r
             "actions": [_act("UPGRADED", f"{b} schema v{cur_ver} -> v{TARGET_SCHEMA_VERSION} with full backup")],
         }
 
-    backup_id = _timestamp_id()
-    backup_dir = b / "backups" / backup_id
+    backup_dir = _unique_backup_dir(b / "backups", _timestamp_id())
+    backup_id = backup_dir.name
     all_files = [p for p in sorted(b.rglob("*")) if p.is_file() and "backups" not in p.relative_to(b).parts]
     _backup_files(b, backup_dir, all_files, [])
     actions.append(_act("BACKUP", str(backup_dir)))

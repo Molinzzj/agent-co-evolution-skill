@@ -6,13 +6,13 @@
   },
   "metadata": {
     "description": "Carrier-agnostic human-agent co-evolution suite for AI assistants",
-    "version": "3.1.0"
+    "version": "3.2.0"
   },
   "plugins": [
     {
       "name": "agent-co-evolution",
       "description": "Carrier-agnostic human-agent co-evolution suite (v3.0): neutral ~/.co-evo/ & .co-evo/ canonical brain, auto multi-host projector, 4-layer bidirectional growth model, Capability Radar & lossless migrator, and 6 focused skills.",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "author": {
         "name": "Molinzzj"
       },

@@ -294,6 +294,24 @@ def _write_preserving_eol(path: Path, text: str, *, eol: str | None = None) -> N
     path.write_bytes(out.encode("utf-8"))
 
 
+def _unique_backup_dir(parent: Path, stem: str) -> Path:
+    """Return a backup directory path that does not already exist.
+
+    Backup names are stamped to the second, so two runs inside one second (a test suite
+    looping over hosts, or `init` followed by `project`) would otherwise share a directory
+    and the second run's copy would overwrite the first run's — a backup clobbering a
+    backup, which is the one failure mode a backup must not have. Collisions get a numeric
+    suffix instead.
+    """
+    if not (parent / stem).exists():
+        return parent / stem
+    for i in range(1, 1000):
+        candidate = parent / f"{stem}-{i}"
+        if not candidate.exists():
+            return candidate
+    return parent / f"{stem}-{datetime.now().strftime('%f')}"
+
+
 def _backup_if_first_touch(
     path: Path,
     backup_dir: Path,
@@ -382,7 +400,7 @@ def _patch_profile_env(
         return [_act("UPDATED", f"{profile_path} (--env patched in place)")], True
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    backup_dir = brain_dir / "backups" / f"pre-init-{stamp}"
+    backup_dir = _unique_backup_dir(brain_dir / "backups", f"pre-init-{stamp}")
     backup_dir.mkdir(parents=True, exist_ok=True)
     (backup_dir / profile_path.name).write_bytes(profile_path.read_bytes())
     _write_lf(profile_path, patched)
@@ -757,7 +775,7 @@ def project_brain(
 
         block = _compile_personal_block(profile_text, b)
         seen_paths: set[Path] = set()
-        personal_backup_dir = b / "backups" / f"pre-project-{backup_stamp}"
+        personal_backup_dir = _unique_backup_dir(b / "backups", f"pre-project-{backup_stamp}")
 
         for host in target_hosts:
             if host == "cursor":
@@ -868,7 +886,7 @@ def project_brain(
         proj_block = _compile_project_block(ws)
         seen_ws: set[Path] = set()
         projected_ws: list[str] = []
-        ws_backup_dir = ws / ".co-evo" / "backups" / f"pre-project-{backup_stamp}"
+        ws_backup_dir = _unique_backup_dir(ws / ".co-evo" / "backups", f"pre-project-{backup_stamp}")
 
         for host in ws_hosts:
             if host in REFERENCE_ONLY_HOSTS:
@@ -1036,6 +1054,7 @@ def remember_entry(
         pat_body = body.strip() or entry.strip() or pat_summary
 
         pat_path = b / "patterns" / f"{pid}.md"
+        pat_existed = pat_path.is_file()
         pat_doc = (
             f"# {pat_title}\n\n"
             f"- **ID**: `{pid}`\n"
@@ -1045,8 +1064,9 @@ def remember_entry(
             f"## Verified Guidance\n{pat_body}\n"
         )
         idx_path = b / "patterns" / "index.json"
+        idx_existed = idx_path.is_file()
         idx_data: dict[str, Any] = {"schema_version": SCHEMA_VERSION, "patterns": []}
-        if idx_path.is_file():
+        if idx_existed:
             try:
                 loaded = json.loads(_read_text(idx_path))
                 if isinstance(loaded, dict) and isinstance(loaded.get("patterns"), list):
@@ -1073,8 +1093,12 @@ def remember_entry(
         if not dry_run:
             _write_lf(pat_path, pat_doc)
             _write_lf(idx_path, json.dumps(idx_data, indent=2, ensure_ascii=False))
-        actions.append(_act("UPDATED", str(pat_path)))
-        actions.append(_act("UPDATED", str(idx_path)))
+        # A brand-new pattern file is a creation, not an update: reporting `UPDATED` for a
+        # file that did not exist made the action line lie about what happened on disk.
+        pat_tag = "UPDATED" if pat_existed else "CREATED"
+        idx_tag = "UPDATED" if idx_existed else "CREATED"
+        actions.append(_act(pat_tag, str(pat_path)))
+        actions.append(_act(idx_tag, str(idx_path)))
         return {"ok": True, "kind": kind, "pattern_id": pid, "dry_run": dry_run, "actions": actions}
 
     if kind == "growth":
@@ -1083,12 +1107,13 @@ def remember_entry(
         cat = category.strip().lower()
         if cat == "milestone":
             log_path = b / "growth" / "log.md"
-            current = _read_text(log_path) if log_path.is_file() else DEFAULT_GROWTH_LOG_MD
+            log_existed = log_path.is_file()
+            current = _read_text(log_path) if log_existed else DEFAULT_GROWTH_LOG_MD
             line = f"- [{_today()}] {entry.strip()}\n"
             updated = current.rstrip("\n") + "\n" + line
             if not dry_run:
                 _write_lf(log_path, updated)
-            actions.append(_act("UPDATED", str(log_path)))
+            actions.append(_act("UPDATED" if log_existed else "CREATED", str(log_path)))
             return {"ok": True, "kind": kind, "category": cat, "dry_run": dry_run, "actions": actions}
 
         section_map = {
@@ -1098,7 +1123,8 @@ def remember_entry(
         }
         sec_hint = section_map.get(cat, "Active Growth Focus")
         compass_path = b / "growth" / "compass.md"
-        current = _read_text(compass_path) if compass_path.is_file() else DEFAULT_GROWTH_COMPASS_MD
+        compass_existed = compass_path.is_file()
+        current = _read_text(compass_path) if compass_existed else DEFAULT_GROWTH_COMPASS_MD
         updated = _append_bullet_to_section(current, sec_hint, entry.strip())
         if len(updated.splitlines()) > GROWTH_COMPASS_MAX_LINES:
             return {
@@ -1107,7 +1133,7 @@ def remember_entry(
             }
         if not dry_run:
             _write_lf(compass_path, updated)
-        actions.append(_act("UPDATED", str(compass_path)))
+        actions.append(_act("UPDATED" if compass_existed else "CREATED", str(compass_path)))
         return {"ok": True, "kind": kind, "category": cat, "dry_run": dry_run, "actions": actions}
 
     return {"ok": False, "errors": [f"Unknown --kind: {kind}"]}

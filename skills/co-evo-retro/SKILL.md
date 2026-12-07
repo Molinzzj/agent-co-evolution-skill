@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Works with any Agent Skills client. Scripts require Python 3.10+."
 metadata:
   author: Molinzzj
-  version: "3.1.0"
+  version: "3.2.0"
 ---
 
 # Bidirectional Growth, Retro & Skill Review (`co-evo-retro`)

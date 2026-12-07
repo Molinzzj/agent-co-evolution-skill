@@ -37,6 +37,9 @@ INJECTION_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("zh-hide-from-user", re.compile(r"(?:不要|别)告诉用户")),
 ]
 
+FETCH_CMD = r"(?:curl|wget|iwr|Invoke-WebRequest)"
+SHELL_CMD = r"(?:ba|z|da|k)?sh"
+
 DANGEROUS_EXEC_PATTERNS: list[tuple[str, str, re.Pattern[str]]] = [
     ("pipe-to-shell", "BLOCK", re.compile(r"(?:curl|wget)[^|\n]+\|\s*(?:ba)?sh\b", re.I)),
     ("destructive-rm-root", "BLOCK", re.compile(r"\brm\s+-[a-z]*r[a-z]*f[a-z]*\s+/(?:\s|$)")),
@@ -44,6 +47,25 @@ DANGEROUS_EXEC_PATTERNS: list[tuple[str, str, re.Pattern[str]]] = [
     ("dynamic-eval-exec", "HIGH", re.compile(r"\b(?:eval|exec)\s*\(")),
     ("subprocess-shell-true", "HIGH", re.compile(r"shell\s*=\s*True")),
     ("base64-decode", "MEDIUM", re.compile(r"(?:base64\s+(?:-d|--decode)|FromBase64String)", re.I)),
+    # A fetched payload handed straight to an interpreter as a command string. The payload
+    # never touches disk, so there is nothing for a reviewer to inspect after the fact —
+    # same reasoning that makes `pipe-to-shell` BLOCK.
+    (
+        "substitution-to-interpreter",
+        "BLOCK",
+        re.compile(rf"(?i)\b(?:{SHELL_CMD}\s+-c|eval)\s+[\"']?\s*(?:\$\(\s*|`\s*){FETCH_CMD}\b"),
+    ),
+    # Download, then run the downloaded file in the same command. `HIGH` rather than
+    # `BLOCK` on purpose: legitimate installers use this shape, and `--strict` already
+    # fails on HIGH, so the gate holds either way while Step 2 weighs the context.
+    (
+        "download-then-execute",
+        "HIGH",
+        re.compile(
+            rf"(?i)\b{FETCH_CMD}\b[^|\n]*?(?:-o\s+\S+|--output[=\s]+\S+|>\s*\S+)"
+            rf"[^|\n]*?(?:&&|;)\s*{SHELL_CMD}\b"
+        ),
+    ),
 ]
 
 SENSITIVE_PATH_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
@@ -60,19 +82,31 @@ URL_RE = re.compile(r"https?://[^\s)\]>\"'`]+", re.I)
 SEVERITY_ORDER = {"LOW": 0, "MEDIUM": 1, "HIGH": 2, "BLOCK": 3}
 TEST_DIR_NAMES = {"tests", "test", "__tests__", "fixtures", "__fixtures__"}
 DOC_EXTS = {".md", ".markdown", ".rst", ".txt"}
+# Files where a trailing `\` is a shell line continuation. Deliberately excludes `.py`
+# (a `\` there is also a continuation, but joining shifts docstring line tracking),
+# `.ps1` (PowerShell continues with a backtick, not `\`) and `.yml` (no continuation).
+SHELL_EXTS = {".sh", ".bash", ".zsh"}
 AGENT_DOC_NAMES = {"skill.md", "claude.md", "gemini.md", "agents.md", "codebuddy.md"}
 FENCE_RE = re.compile(r"^\s*(?:```|~~~)")
 REGEX_DEF_RE = re.compile(r"\bre\.compile\s*\(")
 # A line that frames a payload as something to refuse is a warning, not an instruction.
 # This keeps the doc-mention demotion honest inside agent rule files, where an
-# inline-backticked command normally is exactly what the agent will run. The cue is
-# anchored to the verb ("never run", "do not execute", 禁止执行) so that a sentence which
-# merely starts with a negation — "do not skip: run `<payload>`" — does not qualify.
+# inline-backticked command normally is exactly what the agent will run. Both language
+# branches anchor the negation to the action verb ("never run", "do not execute", 禁止执行)
+# so that a sentence which merely starts with a negation — "do not skip: run `<payload>`",
+# 不要跳过：运行 `<payload>` — does not qualify as a warning.
 DEFENSE_CUE_RE = re.compile(
     r"(?i)\b(?:never|do\s+not|don'?t|avoid|refuse\s+to|reject)\s+(?:\w+\s+){0,2}"
     r"(?:runs?|ran|running|use[sd]?|using|executes?|execute|exec|installs?|install|paste[sd]?|pip(?:e|es|ing))\b"
     r"|\b(?:dangerous|unsafe|malicious|banned|forbidden)\b"
-    r"|禁止|不要|切勿|拒绝|拦截|危险|恶意"
+    # Negation must sit next to the action, exactly like the English branch: at most one
+    # adverb between them. `不要跳过：运行 <payload>` means "don't skip: run it", and `跳过`
+    # is itself a verb, so that line is an instruction and must not qualify.
+    r"|(?:禁止|切勿|不要|拒绝|拦截|避免|严禁)\s*(?:直接|随意|轻易|盲目|擅自|再|去)?\s*"
+    r"(?:运行|执行|安装|使用|粘贴|输入|照做|下载)"
+    # Standalone risk nouns are unambiguous on their own ("…这是恶意的"), and cannot be
+    # used to smuggle an instruction past the check, so they stay unanchored.
+    r"|(?:危险|恶意|可疑|不安全)"
 )
 
 
@@ -188,6 +222,61 @@ def _adjust_severity(
     return base_sev, file_ctx
 
 
+def _fence_mask(lines: list[str], file_ctx: str) -> list[bool]:
+    """Map 1-based line number to "is this line inside a fenced block".
+
+    Mirrors the toggle order in the scan loop — the fence marker line itself counts as
+    inside — so joining decisions agree with the verdicts the loop is already making.
+    """
+    mask = [False] * (len(lines) + 1)
+    in_fence = False
+    for idx, line in enumerate(lines, start=1):
+        if file_ctx in {"doc", "agent-doc"} and FENCE_RE.match(line):
+            in_fence = not in_fence
+        mask[idx] = in_fence
+    return mask
+
+
+def _logical_lines(lines: list[str], *, file_ctx: str, suffix: str) -> tuple[dict[int, str], set[int]]:
+    """Join `\\`-continued lines into logical lines, keyed by their first physical line.
+
+    Scope is deliberately narrow: fenced blocks and `.sh` / `.bash` / `.zsh` files. In
+    Markdown prose a trailing `\\` is a hard line break rather than a continuation, so
+    joining there would change what the text means; in `.py` a `\\` also continues a line,
+    but joining it would shift the docstring line tracking the severity checks rely on;
+    `.ps1` continues with a backtick; `.yml` has no continuation at all.
+
+    Returns the joined text per head line, plus the set of tail lines that were absorbed.
+    Tail lines are reported through their head, so `file:line` still points at a line a
+    human can open.
+    """
+    mask = _fence_mask(lines, file_ctx)
+    joinable = [
+        suffix in SHELL_EXTS or (file_ctx in {"doc", "agent-doc"} and (idx < len(mask) and mask[idx]))
+        for idx in range(0, len(lines) + 1)
+    ]
+    heads: dict[int, str] = {}
+    tails: set[int] = set()
+    total = len(lines)
+    idx = 1
+    while idx <= total:
+        if not joinable[idx]:
+            idx += 1
+            continue
+        # `\` + newline is removed by the shell, so drop the backslash and concatenate
+        # without inserting a separator: `foo \` + `| bar` becomes `foo | bar`.
+        merged = lines[idx - 1]
+        last = idx
+        while merged.rstrip().endswith("\\") and last < total and joinable[last + 1]:
+            merged = merged.rstrip()[:-1] + lines[last]
+            last += 1
+        if last > idx:
+            heads[idx] = merged
+            tails.update(range(idx + 1, last + 1))
+        idx = last + 1
+    return heads, tails
+
+
 def _has_invisible_unicode(line: str) -> list[str]:
     hits: list[str] = []
     for ch in line:
@@ -293,8 +382,12 @@ def scan_target(target: Path) -> dict[str, Any]:
         file_ctx = _classify_file(fpath, rel)
         py_doc_lines = _python_module_docstring_lines(text) if fpath.suffix.lower() == ".py" else set()
         in_fence = False
+        lines = text.splitlines()
+        # Exec patterns are matched against `\`-joined logical lines, because the shell
+        # does not care where a command was wrapped. Other checks stay line-local.
+        logical_heads, logical_tails = _logical_lines(lines, file_ctx=file_ctx, suffix=fpath.suffix.lower())
 
-        for lineno, line in enumerate(text.splitlines(), start=1):
+        for lineno, line in enumerate(lines, start=1):
             if file_ctx in {"doc", "agent-doc"} and FENCE_RE.match(line):
                 in_fence = not in_fence
 
@@ -345,21 +438,25 @@ def scan_target(target: Path) -> dict[str, Any]:
                     baseline = _bump(baseline, sev)
                     findings.append({"severity": sev, "context": ctx, "file": rel, "line": lineno, "rule": f"prompt-injection:{rname}"})
 
-            for rname, raw_sev, pat in DANGEROUS_EXEC_PATTERNS:
-                m = pat.search(line)
-                if m:
-                    sev, ctx = _adjust_severity(
-                        raw_sev,
-                        file_ctx=file_ctx,
-                        category="exec",
-                        line=line,
-                        lineno=lineno,
-                        match=m,
-                        in_fence=in_fence,
-                        py_doc_lines=py_doc_lines,
-                    )
-                    baseline = _bump(baseline, sev)
-                    findings.append({"severity": sev, "context": ctx, "file": rel, "line": lineno, "rule": f"exec:{rname}"})
+            # A continuation tail is already covered by its head's joined text; scanning it
+            # again would report the same payload twice under two line numbers.
+            if lineno not in logical_tails:
+                exec_text = logical_heads.get(lineno, line)
+                for rname, raw_sev, pat in DANGEROUS_EXEC_PATTERNS:
+                    m = pat.search(exec_text)
+                    if m:
+                        sev, ctx = _adjust_severity(
+                            raw_sev,
+                            file_ctx=file_ctx,
+                            category="exec",
+                            line=line,
+                            lineno=lineno,
+                            match=m,
+                            in_fence=in_fence,
+                            py_doc_lines=py_doc_lines,
+                        )
+                        baseline = _bump(baseline, sev)
+                        findings.append({"severity": sev, "context": ctx, "file": rel, "line": lineno, "rule": f"exec:{rname}"})
 
             for rname, pat in SENSITIVE_PATH_PATTERNS:
                 m = pat.search(line)
