@@ -567,5 +567,107 @@ class TestCoEvolutionV3(unittest.TestCase):
         self.assertTrue(any(f["context"] == "doc" for f in doc_rep["findings"]))
 
 
+    def test_10_init_env_patches_existing_profile_in_place(self) -> None:
+        self._seed_fake_hosts()
+        r_init = _run([sys.executable, str(BRAIN_SCRIPT), "init", "--home", str(self.fake_home)])
+        self.assertEqual(r_init.returncode, 0, r_init.stderr)
+
+        profile = self.brain / "profile.md"
+        placeholder = "<OS / Shell / primary tools or domains>"
+        self.assertIn(placeholder, profile.read_text(encoding="utf-8"))
+
+        # A manual edit made after the first init must survive the in-place patch
+        with profile.open("a", encoding="utf-8") as fh:
+            fh.write("- USER-NOTE: keep me\n")
+
+        r_blocked = _run([sys.executable, str(BRAIN_SCRIPT), "project", "--home", str(self.fake_home), "--hosts", "claude", "--json"])
+        self.assertNotEqual(r_blocked.returncode, 0)
+        # The error must name a remedy that actually works
+        self.assertIn("init --env", json.loads(r_blocked.stdout)["errors"][0])
+
+        # Passing an unfilled placeholder to --env is rejected without modifying files or creating backups
+        r_bad_env = _run([
+            sys.executable, str(BRAIN_SCRIPT), "init",
+            "--home", str(self.fake_home),
+            "--env", "<OS / shell / tools>",
+            "--json",
+        ])
+        self.assertNotEqual(r_bad_env.returncode, 0)
+        self.assertIn("placeholder", json.loads(r_bad_env.stdout)["errors"][0].lower())
+        self.assertEqual(len(sorted((self.brain / "backups").glob("pre-init-*"))), 0)
+
+        # Dry-run reports UPDATED consistently without writing or backing up
+        r_dry = _run([
+            sys.executable, str(BRAIN_SCRIPT), "init",
+            "--home", str(self.fake_home),
+            "--env", "Windows 11 / Git Bash / Python 3.13",
+            "--dry-run", "--json",
+        ])
+        self.assertEqual(r_dry.returncode, 0, r_dry.stderr)
+        dry_actions = [a for a in json.loads(r_dry.stdout)["actions"] if "profile.md" in a]
+        self.assertTrue(any(a.startswith("UPDATED") for a in dry_actions), dry_actions)
+        self.assertIn(placeholder, profile.read_text(encoding="utf-8"))
+        self.assertEqual(len(sorted((self.brain / "backups").glob("pre-init-*"))), 0)
+
+        r_env = _run([
+            sys.executable, str(BRAIN_SCRIPT), "init",
+            "--home", str(self.fake_home),
+            "--env", "Windows 11 / Git Bash / Python 3.13",
+            "--json",
+        ])
+        self.assertEqual(r_env.returncode, 0, r_env.stderr)
+        env_actions = [a for a in json.loads(r_env.stdout)["actions"] if "profile.md" in a]
+        self.assertTrue(any(a.startswith("UPDATED") for a in env_actions), env_actions)
+
+        patched = profile.read_text(encoding="utf-8")
+        self.assertNotIn(placeholder, patched)
+        self.assertIn("Windows 11 / Git Bash / Python 3.13", patched)
+        self.assertIn("USER-NOTE: keep me", patched)
+
+        backups = sorted((self.brain / "backups").glob("pre-init-*"))
+        self.assertEqual(len(backups), 1)
+        self.assertIn(placeholder, (backups[0] / "profile.md").read_text(encoding="utf-8"))
+
+        r_proj = _run([sys.executable, str(BRAIN_SCRIPT), "project", "--home", str(self.fake_home), "--hosts", "claude", "--json"])
+        self.assertEqual(r_proj.returncode, 0, r_proj.stdout)
+
+        # Re-running the same command is a no-op: no second backup, no duplicate patch
+        r_again = _run([
+            sys.executable, str(BRAIN_SCRIPT), "init",
+            "--home", str(self.fake_home),
+            "--env", "Windows 11 / Git Bash / Python 3.13",
+            "--json",
+        ])
+        self.assertEqual(r_again.returncode, 0, r_again.stderr)
+        self.assertTrue(any(a.startswith("NOOP") for a in json.loads(r_again.stdout)["actions"]))
+        self.assertEqual(len(sorted((self.brain / "backups").glob("pre-init-*"))), 1)
+
+        # Non-environment placeholders should not misleadingly suggest `init --env`
+        with profile.open("a", encoding="utf-8") as fh:
+            fh.write("- <TODO: custom note>\n")
+        r_custom_ph = _run([sys.executable, str(BRAIN_SCRIPT), "project", "--home", str(self.fake_home), "--hosts", "claude", "--json"])
+        self.assertNotEqual(r_custom_ph.returncode, 0)
+        self.assertNotIn("init --env", json.loads(r_custom_ph.stdout)["errors"][0])
+
+    def test_11_hook_variants_stay_behaviourally_identical(self) -> None:
+        hooks_dir = REPO_ROOT / "hooks"
+        default_cmd = json.loads((hooks_dir / "hooks.json").read_text(encoding="utf-8"))["hooks"]["SessionStart"][0]["hooks"][0]["command"]
+        variants = sorted(p for p in hooks_dir.glob("hooks.*.json") if p.name != "hooks.json")
+        self.assertEqual(len(variants), 1, variants)
+        safe_cmd = json.loads(variants[0].read_text(encoding="utf-8"))["hooks"]["SessionStart"][0]["hooks"][0]["command"]
+
+        # Default keeps the python3 -> python fallback for POSIX shells and cmd.exe
+        self.assertIn("python3 -c", default_cmd)
+        self.assertIn(" || ", default_cmd)
+
+        # The shell-operator-free variant must not reintroduce a fallback chain
+        self.assertNotIn("||", safe_cmd)
+        self.assertNotIn("&&", safe_cmd)
+        self.assertIn("session_start.py", safe_cmd)
+
+        # Same loader body, so the two variants cannot drift apart
+        self.assertEqual(safe_cmd, default_cmd.split(" || ")[1].strip())
+
+
 if __name__ == "__main__":
     unittest.main()

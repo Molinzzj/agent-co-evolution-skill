@@ -305,6 +305,9 @@ TEMPLATE_PLACEHOLDER_RE = re.compile(
 )
 
 
+ENV_PLACEHOLDER = "<OS / Shell / primary tools or domains>"
+
+
 def find_template_placeholders(text: str) -> list[str]:
     """Detect unfilled template placeholders while ignoring HTML comments and path tokens like <module>."""
     cleaned = HTML_COMMENT_RE.sub("", text)
@@ -318,6 +321,45 @@ def find_template_placeholders(text: str) -> list[str]:
 
 def _read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+
+
+def _fill_env_placeholder(text: str, env_summary: str) -> str:
+    """Replace the template's environment placeholder with a user-supplied summary."""
+    return text.replace(f"`{ENV_PLACEHOLDER}`", env_summary).replace(ENV_PLACEHOLDER, env_summary)
+
+
+def _patch_profile_env(
+    brain_dir: Path,
+    profile_path: Path,
+    env_summary: str,
+    *,
+    dry_run: bool = False,
+) -> list[str]:
+    """Apply `init --env` to an already existing profile.md, backing it up first.
+
+    `init` skips every file that already exists, so without this path a user who ran
+    `init` once can never apply `--env` afterwards: the projection error tells them to
+    re-run `init --env`, which silently no-ops and leaves them stuck.
+    """
+    existing = _read_text(profile_path)
+    if ENV_PLACEHOLDER not in existing:
+        if env_summary in existing:
+            return [f"NOOP     {profile_path} (--env already applied)"]
+        return [f"NOOP     {profile_path} (no environment placeholder left; edit profile.md directly)"]
+
+    patched = _fill_env_placeholder(existing, env_summary)
+    if patched == existing:
+        return [f"NOOP     {profile_path} (--env already applied)"]
+
+    if dry_run:
+        return [f"UPDATED  {profile_path} (--env patched in place)"]
+
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    backup_dir = brain_dir / "backups" / f"pre-init-{stamp}"
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    (backup_dir / profile_path.name).write_bytes(profile_path.read_bytes())
+    _write_lf(profile_path, patched)
+    return [f"BACKUP   {backup_dir}", f"UPDATED  {profile_path} (--env patched in place)"]
 
 
 def _template_root() -> Path | None:
@@ -472,11 +514,17 @@ def init_brain(
         secret_hits = scan_text_for_secrets(env)
         if secret_hits:
             return {"ok": False, "errors": [f"Refused to save secret pattern in --env ({', '.join(secret_hits[:5])})"], "actions": actions}
+        env_placeholders = find_template_placeholders(env)
+        if env_placeholders:
+            return {
+                "ok": False,
+                "errors": [f"Refused to save unfilled placeholder in --env ({', '.join(env_placeholders[:3])})"],
+                "actions": actions,
+            }
 
     profile_text = _load_template_or_default("profile.md", DEFAULT_PROFILE_MD)
     if env.strip():
-        profile_text = profile_text.replace("`<OS / Shell / primary tools or domains>`", env.strip())
-        profile_text = profile_text.replace("<OS / Shell / primary tools or domains>", env.strip())
+        profile_text = _fill_env_placeholder(profile_text, env.strip())
     compass_text = _load_template_or_default("growth-compass.md", DEFAULT_GROWTH_COMPASS_MD)
     projects_text = _load_template_or_default("projects-index.md", DEFAULT_PROJECTS_INDEX_MD)
 
@@ -496,9 +544,13 @@ def init_brain(
         (b / "capabilities" / "registry.json", registry_text),
     ]
 
+    profile_path = b / "profile.md"
     for fpath, content in files_to_create:
         existed = fpath.exists()
         if existed and not force:
+            if fpath == profile_path and env.strip():
+                actions.extend(_patch_profile_env(b, fpath, env.strip(), dry_run=dry_run))
+                continue
             actions.append(f"SKIPPED  {fpath}")
             continue
         tag = "UPDATED" if existed else "CREATED"
@@ -639,9 +691,14 @@ def project_brain(
         if not allow_placeholders:
             placeholders = find_template_placeholders(profile_text)
             if placeholders:
+                env_hint = (
+                    "run 'brain_engine.py init --env \"<OS / shell / tools>\"' to patch profile.md in place, "
+                    if ENV_PLACEHOLDER in placeholders
+                    else ""
+                )
                 errors.append(
                     f"{profile_path}: contains unfilled template placeholder(s): {', '.join(placeholders[:3])}. "
-                    "Fill in profile.md first (or re-run init --env '...'), or pass --allow-placeholders to project anyway."
+                    f"Fill them in, {env_hint}or pass --allow-placeholders to project anyway."
                 )
         if errors:
             return {"ok": False, "errors": errors, "actions": actions, "backups": backups}

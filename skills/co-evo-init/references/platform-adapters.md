@@ -24,7 +24,7 @@ Run `python skills/co-evo-sync/scripts/brain_engine.py project --hosts auto` to 
 ## 2. Optional `SessionStart` Hook Wiring
 
 `hooks/session_start.py` combines workspace probing (`.co-evo/state.md` + v2 fallbacks), personal brain drift detection, 6h throttled upstream update checks, and 14-day throttled Capability Radar checks:
-- **Claude Code / WorkBuddy Code CLI plugin marketplace**: Active automatically via `hooks/hooks.json`.
+- **Claude Code / WorkBuddy Code CLI plugin marketplace**: Active automatically via `hooks/hooks.json` (if your Windows host runs hooks through PowerShell 5.1, see [hooks/README.md](../../../hooks/README.md) and [`hooks/hooks.powershell.json`](../../../hooks/hooks.powershell.json)).
 - **Manual / `npx skills add` install**: Register the command below in your host's `SessionStart` hook config (auto-detects `agy`, `claude`, or `text` output format):
   ```bash
   python <co-evo-repo-or-plugin-dir>/hooks/session_start.py

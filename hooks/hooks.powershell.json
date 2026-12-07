@@ -1,0 +1,17 @@
+{
+  "description": "PowerShell-5.1-safe SessionStart hook variant. Identical behaviour to hooks/hooks.json, but uses a single interpreter call instead of the `python3 ... || python ...` fallback chain, because PowerShell 5.1 cannot parse `||`. Use this file's SessionStart block when your host runs hooks through PowerShell 5.1 on Windows and `python` (not `python3`) is the interpreter on PATH.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,pathlib,runpy; r=os.environ.get('CLAUDE_PLUGIN_ROOT') or os.environ.get('CODEBUDDY_PLUGIN_ROOT') or os.environ.get('PLUGIN_ROOT') or '.'; runpy.run_path(str(pathlib.Path(r)/'hooks/session_start.py'), run_name='__main__')\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
