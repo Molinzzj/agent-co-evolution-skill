@@ -6,6 +6,12 @@
 
 原生支持 **Antigravity、Claude Code、OpenAI Codex、Cursor、Gemini CLI、OpenCode、WorkBuddy（Desktop / CLI）**。纯 Python 3.10+ 零外部依赖、零后台常驻服务、默认不写明文凭据。
 
+## 适用场景与边界
+
+- **很适合用**：日常在 **2 个及以上 AI 编程工具**间切换、希望把个人习惯与跨项目经验安全投影到各宿主原生规则里，或者需要给多模块项目做跨会话记忆。
+- **不建议硬上**：只固定用 1 个客户端做小项目的，直接用宿主自带记忆（或建项目时加 `--native-memory`）更轻快；团队协作仓请保留默认 `.gitignore`（不把 `.co-evo/state.md` 提进公共分支），避免多人频繁解合并冲突。
+- **格式稳定承诺**：v3.x 整个大版本周期冻结 `schema_version: "3.0"` 目录与文件格式，后续只做向后兼容的修补与增强，见 [CHANGELOG.md](CHANGELOG.md)。
+
 ## v3.0 的 5 项根本升级
 
 1. **把「知识本体」和「当前载体」彻底拆开（`~/.co-evo/` 与 `<repo>/.co-evo/`）**：个人习惯、跨项目解法、人类成长笔记和项目状态统一存在中立的纯文本目录里（带 `schema_version: "3.0"`），不再锁进单一厂商隐藏目录，也不再把项目记忆伪装成 `SKILL.md`。
@@ -37,12 +43,13 @@ codebuddy plugin install agent-co-evolution@agent-co-evolution-skill
 直接跟你的 AI 说一句：
 > 「帮我初始化 `~/.co-evo/` 个人大脑，检测本机装了哪些 AI 工具，并把我的协作习惯投影过去。」
 
-也可以直接运行脚本：
+也可以直接运行脚本（首次修改你原有的宿主规则文件前会自动保留原 CRLF/LF 行尾并在 `~/.co-evo/backups/` 留一份原样备份）：
 ```bash
 python skills/co-evo-sync/scripts/brain_engine.py detect
-python skills/co-evo-sync/scripts/brain_engine.py init
+python skills/co-evo-sync/scripts/brain_engine.py init --env "Windows 11 / PowerShell / Python"
 python skills/co-evo-sync/scripts/brain_engine.py project --hosts auto
 ```
+*（如果 `init` 没带 `--env`，请先编辑 `~/.co-evo/profile.md` 填掉 `<OS / Shell / primary tools or domains>` 占位符再投影，避免把空白模板写进全局规则；测试试用可加 `--allow-placeholders`。）*
 
 ### 3. 从 v2.0 无损升级（自带一键回滚）
 旧版 v2.0 的 `project-memory/SKILL.md` 和 `docs/state.md` 依然开箱可读；想升级到跨 AI 通用的 `.co-evo/` 只需两行命令：

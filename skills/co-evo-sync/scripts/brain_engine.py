@@ -247,6 +247,75 @@ def _write_lf(path: Path, text: str) -> None:
     path.write_bytes(normalized.encode("utf-8"))
 
 
+def _detect_eol(path: Path) -> str:
+    """Detect existing file line ending style; default to LF for new files."""
+    if not path.is_file():
+        return "\n"
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return "\n"
+    crlf = raw.count(b"\r\n")
+    lf_only = raw.count(b"\n") - crlf
+    return "\r\n" if (crlf > 0 and crlf >= lf_only) else "\n"
+
+
+def _write_preserving_eol(path: Path, text: str, *, eol: str | None = None) -> None:
+    """Write text while preserving an existing file's CRLF/LF line ending style."""
+    target_eol = eol if eol is not None else _detect_eol(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    if normalized and not normalized.endswith("\n"):
+        normalized += "\n"
+    out = normalized.replace("\n", "\r\n") if target_eol == "\r\n" else normalized
+    path.write_bytes(out.encode("utf-8"))
+
+
+def _backup_if_first_touch(
+    path: Path,
+    backup_dir: Path,
+    label: str,
+    *,
+    start_re: re.Pattern[str],
+    end_marker: str,
+) -> Path | None:
+    """Back up an existing non-managed host file byte-for-byte before first modification."""
+    if not path.is_file():
+        return None
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return None
+    if not raw.strip():
+        return None
+    decoded = raw.decode("utf-8", errors="replace")
+    if start_re.search(decoded) and end_marker in decoded:
+        return None
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    safe_label = re.sub(r"[^a-zA-Z0-9._-]+", "_", label).strip("_") or "host"
+    dst = backup_dir / f"{safe_label}__{path.name}"
+    dst.write_bytes(raw)
+    return dst
+
+
+HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
+TEMPLATE_PLACEHOLDER_RE = re.compile(
+    r"<(?:[^<>`\n]*(?:/|\s+or\s+|\bTODO\b|\bTBD\b|\byour\s+|\bfill\s+|\badd\s+\d)[^<>`\n]*)>",
+    re.I,
+)
+
+
+def find_template_placeholders(text: str) -> list[str]:
+    """Detect unfilled template placeholders while ignoring HTML comments and path tokens like <module>."""
+    cleaned = HTML_COMMENT_RE.sub("", text)
+    seen: list[str] = []
+    for m in TEMPLATE_PLACEHOLDER_RE.finditer(cleaned):
+        tok = m.group(0)
+        if tok not in seen:
+            seen.append(tok)
+    return seen
+
+
 def _read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
 
@@ -390,6 +459,7 @@ def init_brain(
     brain: Path | None = None,
     home: Path | None = None,
     language: str = "auto",
+    env: str = "",
     force: bool = False,
     dry_run: bool = False,
 ) -> dict[str, Any]:
@@ -398,7 +468,15 @@ def init_brain(
     b = resolve_brain_dir(brain, h)
     actions: list[str] = []
 
+    if env.strip():
+        secret_hits = scan_text_for_secrets(env)
+        if secret_hits:
+            return {"ok": False, "errors": [f"Refused to save secret pattern in --env ({', '.join(secret_hits[:5])})"], "actions": actions}
+
     profile_text = _load_template_or_default("profile.md", DEFAULT_PROFILE_MD)
+    if env.strip():
+        profile_text = profile_text.replace("`<OS / Shell / primary tools or domains>`", env.strip())
+        profile_text = profile_text.replace("<OS / Shell / primary tools or domains>", env.strip())
     compass_text = _load_template_or_default("growth-compass.md", DEFAULT_GROWTH_COMPASS_MD)
     projects_text = _load_template_or_default("projects-index.md", DEFAULT_PROJECTS_INDEX_MD)
 
@@ -532,6 +610,8 @@ def project_brain(
     home: Path | None = None,
     hosts: str = "auto",
     workspace: Path | None = None,
+    workspace_only: bool = False,
+    allow_placeholders: bool = False,
     dry_run: bool = False,
 ) -> dict[str, Any]:
     """Compile ~/.co-evo/profile.md (and optional workspace .co-evo/) into host rule files."""
@@ -539,6 +619,8 @@ def project_brain(
     b = resolve_brain_dir(brain, h)
     actions: list[str] = []
     errors: list[str] = []
+    backups: list[str] = []
+    backup_stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
 
     det = detect_hosts(h, b)
     target_hosts = _resolve_target_hosts(hosts, det["detected_hosts"])
@@ -546,7 +628,7 @@ def project_brain(
     managed_records: list[dict[str, str]] = []
     profile_path = b / "profile.md"
 
-    if profile_path.is_file():
+    if not workspace_only and profile_path.is_file():
         profile_text = _read_text(profile_path)
         line_count = len(profile_text.splitlines())
         if line_count > PROFILE_MAX_LINES:
@@ -554,11 +636,19 @@ def project_brain(
         secret_hits = scan_text_for_secrets(profile_text)
         if secret_hits:
             errors.append(f"{profile_path}: secret pattern blocked ({', '.join(secret_hits[:5])})")
+        if not allow_placeholders:
+            placeholders = find_template_placeholders(profile_text)
+            if placeholders:
+                errors.append(
+                    f"{profile_path}: contains unfilled template placeholder(s): {', '.join(placeholders[:3])}. "
+                    "Fill in profile.md first (or re-run init --env '...'), or pass --allow-placeholders to project anyway."
+                )
         if errors:
-            return {"ok": False, "errors": errors, "actions": actions}
+            return {"ok": False, "errors": errors, "actions": actions, "backups": backups}
 
         block = _compile_personal_block(profile_text, b)
         seen_paths: set[Path] = set()
+        personal_backup_dir = b / "backups" / f"pre-project-{backup_stamp}"
 
         for host in target_hosts:
             if host == "cursor":
@@ -585,6 +675,7 @@ def project_brain(
             seen_paths.add(resolved_g)
 
             existing = _read_text(resolved_g) if resolved_g.is_file() else ""
+            orig_eol = _detect_eol(resolved_g)
             rendered = upsert_managed_block(
                 existing,
                 block,
@@ -595,7 +686,17 @@ def project_brain(
             changed = rendered != existing
             tag = "UNCHANGED" if not changed else ("UPDATED" if resolved_g.exists() else "CREATED")
             if changed and not dry_run:
-                _write_lf(resolved_g, rendered)
+                bak = _backup_if_first_touch(
+                    resolved_g,
+                    personal_backup_dir,
+                    host,
+                    start_re=MANAGED_START_RE,
+                    end_marker=MANAGED_END,
+                )
+                if bak is not None:
+                    backups.append(str(bak))
+                    actions.append(f"BACKUP   {bak}")
+                _write_preserving_eol(resolved_g, rendered, eol=orig_eol)
             actions.append(f"{tag}  {resolved_g} ({host})")
             managed_records.append(
                 {"host": host, "path": str(resolved_g), "sha256": _sha256_text(rendered), "projected_at": _utc_now()}
@@ -616,21 +717,22 @@ def project_brain(
             manifest["projected_hosts"] = target_hosts
             manifest["managed_files"] = managed_records
             _write_lf(manifest_path, json.dumps(manifest, indent=2, ensure_ascii=False))
-    elif workspace is None:
+    elif not workspace_only and workspace is None:
         errors.append(f"Personal brain not initialized: {profile_path} not found (run 'brain_engine.py init')")
-        return {"ok": False, "errors": errors, "actions": actions}
+        return {"ok": False, "errors": errors, "actions": actions, "backups": backups}
 
     if workspace is not None:
         ws = workspace.expanduser().resolve()
         ws_state = ws / ".co-evo" / "state.md"
         if not ws_state.is_file():
             errors.append(f"Project brain not found: {ws_state}")
-            return {"ok": False, "errors": errors, "actions": actions}
+            return {"ok": False, "errors": errors, "actions": actions, "backups": backups}
 
         ws_hosts = target_hosts if target_hosts else ["generic"]
         proj_block = _compile_project_block(ws)
         seen_ws: set[Path] = set()
         projected_ws: list[str] = []
+        ws_backup_dir = ws / ".co-evo" / "backups" / f"pre-project-{backup_stamp}"
 
         for host in ws_hosts:
             p_path = host_project_target(host, ws).resolve()
@@ -639,6 +741,7 @@ def project_brain(
                 continue
             seen_ws.add(p_path)
             existing = _read_text(p_path) if p_path.is_file() else ""
+            orig_eol = _detect_eol(p_path)
             mdc_header = ""
             if p_path.suffix == ".mdc" and not existing.strip():
                 mdc_header = '---\ndescription: "Co-Evolution project context pointer"\nalwaysApply: true\n---'
@@ -653,7 +756,17 @@ def project_brain(
             changed = rendered != existing
             tag = "UNCHANGED" if not changed else ("UPDATED" if p_path.exists() else "CREATED")
             if changed and not dry_run:
-                _write_lf(p_path, rendered)
+                bak = _backup_if_first_touch(
+                    p_path,
+                    ws_backup_dir,
+                    host,
+                    start_re=PROJECT_START_RE,
+                    end_marker=PROJECT_END,
+                )
+                if bak is not None:
+                    backups.append(str(bak))
+                    actions.append(f"BACKUP   {bak}")
+                _write_preserving_eol(p_path, rendered, eol=orig_eol)
             actions.append(f"{tag}  {p_path} (project:{host})")
             projected_ws.append(p_path.relative_to(ws).as_posix())
 
@@ -673,6 +786,7 @@ def project_brain(
         "projected_hosts": target_hosts,
         "dry_run": dry_run,
         "actions": actions,
+        "backups": backups,
     }
 
 
@@ -721,6 +835,7 @@ def remember_entry(
     body: str = "",
     category: str = "milestone",
     project_after: bool = False,
+    allow_placeholders: bool = False,
     hosts: str = "auto",
     dry_run: bool = False,
 ) -> dict[str, Any]:
@@ -754,7 +869,13 @@ def remember_entry(
 
         proj_res = None
         if project_after:
-            proj_res = project_brain(brain=b, home=h, hosts=hosts, dry_run=dry_run)
+            proj_res = project_brain(
+                brain=b,
+                home=h,
+                hosts=hosts,
+                allow_placeholders=allow_placeholders,
+                dry_run=dry_run,
+            )
             if not proj_res.get("ok"):
                 return proj_res
             actions.extend(proj_res.get("actions", []))
@@ -971,6 +1092,7 @@ def main(argv: list[str] | None = None) -> int:
     p_init.add_argument("--home", type=Path, default=None)
     p_init.add_argument("--brain", type=Path, default=None)
     p_init.add_argument("--lang", default="auto")
+    p_init.add_argument("--env", default="", help="Optional OS/shell/tools summary to replace the template placeholder in profile.md")
     p_init.add_argument("--force", action="store_true")
     p_init.add_argument("--dry-run", action="store_true")
     p_init.add_argument("--json", action="store_true")
@@ -980,6 +1102,8 @@ def main(argv: list[str] | None = None) -> int:
     p_proj.add_argument("--brain", type=Path, default=None)
     p_proj.add_argument("--hosts", default="auto", help="'auto' or comma-separated host names")
     p_proj.add_argument("--workspace", type=Path, default=None, help="Optional project directory containing .co-evo/")
+    p_proj.add_argument("--workspace-only", action="store_true", help="Project only workspace .co-evo/ adapters without touching global host rules")
+    p_proj.add_argument("--allow-placeholders", action="store_true", help="Allow projecting profile.md even if template placeholders remain")
     p_proj.add_argument("--dry-run", action="store_true")
     p_proj.add_argument("--json", action="store_true")
 
@@ -996,6 +1120,7 @@ def main(argv: list[str] | None = None) -> int:
     p_rem.add_argument("--body", default="")
     p_rem.add_argument("--category", choices=("model", "blindspot", "focus", "milestone"), default="milestone")
     p_rem.add_argument("--project-after", action="store_true")
+    p_rem.add_argument("--allow-placeholders", action="store_true")
     p_rem.add_argument("--hosts", default="auto")
     p_rem.add_argument("--dry-run", action="store_true")
     p_rem.add_argument("--json", action="store_true")
@@ -1031,10 +1156,19 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "init":
-        res = init_brain(brain=args.brain, home=args.home, language=args.lang, force=args.force, dry_run=args.dry_run)
+        res = init_brain(
+            brain=args.brain,
+            home=args.home,
+            language=args.lang,
+            env=args.env,
+            force=args.force,
+            dry_run=args.dry_run,
+        )
         if args.json:
             print(json.dumps(res, ensure_ascii=False, indent=2))
         else:
+            for err in res.get("errors", []):
+                print(f"[ERROR] {err}", file=sys.stderr)
             prefix = "[DRY-RUN] " if args.dry_run else ""
             for act in res["actions"]:
                 print(f"{prefix}{act}")
@@ -1046,6 +1180,8 @@ def main(argv: list[str] | None = None) -> int:
             home=args.home,
             hosts=args.hosts,
             workspace=args.workspace,
+            workspace_only=args.workspace_only,
+            allow_placeholders=args.allow_placeholders,
             dry_run=args.dry_run,
         )
         if args.json:
@@ -1072,6 +1208,7 @@ def main(argv: list[str] | None = None) -> int:
             body=args.body,
             category=args.category,
             project_after=args.project_after,
+            allow_placeholders=args.allow_placeholders,
             hosts=args.hosts,
             dry_run=args.dry_run,
         )

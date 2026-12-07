@@ -224,7 +224,7 @@ def migrate_project(
 
     engine = _load_brain_engine()
     if engine is not None:
-        proj_res = engine.project_brain(home=home, hosts=hosts, workspace=ws, dry_run=False)
+        proj_res = engine.project_brain(home=home, hosts=hosts, workspace=ws, workspace_only=True, dry_run=False)
         if proj_res.get("ok"):
             actions.extend(proj_res.get("actions", []))
 

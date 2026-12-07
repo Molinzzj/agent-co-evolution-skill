@@ -6,6 +6,12 @@
 
 Works across **Antigravity, Claude Code, OpenAI Codex, Cursor, Gemini CLI, OpenCode, and WorkBuddy (Desktop & CLI)**. Zero external dependencies (Python 3.10+ stdlib only), zero background daemon, strict zero-plaintext-secret guards.
 
+## When to Use (and When Not To)
+
+- **Great fit**: You switch between **2+ AI coding clients**, want one portable profile/pattern/growth layer projected safely into each host's native rule file, or need structured cross-session memory for multi-module projects.
+- **Skip or keep minimal**: If you only use one AI client on small repos, stick with host-native memory (`--native-memory` or plain `CLAUDE.md` / Cursor rules) — no need for extra scaffolding. In shared team repos, keep `.co-evo/state.md` and `.co-evo/modules/` in `.gitignore` (our default) to avoid merge conflicts.
+- **Schema stability**: `schema_version: "3.0"` is frozen across all v3.x releases — future updates are backward-compatible. See [CHANGELOG.md](CHANGELOG.md).
+
 ## Why v3.0 Exists
 
 Most AI workflows break when you switch tools or when a new AI standard replaces today's format. v3.0 separates **what you and your AI know** from **how today's client loads it**:
@@ -39,12 +45,13 @@ codebuddy plugin install agent-co-evolution@agent-co-evolution-skill
 Just tell your AI:
 > "Initialize my `~/.co-evo/` personal brain, detect my installed AI hosts, and project my profile across them."
 
-Or run directly:
+Or run directly (existing host rule files keep their original CRLF/LF line endings and get an automatic backup in `~/.co-evo/backups/` before first edit):
 ```bash
 python skills/co-evo-sync/scripts/brain_engine.py detect
-python skills/co-evo-sync/scripts/brain_engine.py init
+python skills/co-evo-sync/scripts/brain_engine.py init --env "macOS / zsh / Python, TypeScript"
 python skills/co-evo-sync/scripts/brain_engine.py project --hosts auto
 ```
+*(If you run `init` without `--env`, edit `~/.co-evo/profile.md` to replace the `<OS / Shell / primary tools or domains>` placeholder before projecting, or pass `--allow-placeholders`.)*
 
 ### 3. Upgrading from v2.0 (Lossless + Rollback)
 Existing v2.0 `project-memory/SKILL.md` and `docs/state.md` projects keep working immediately. To upgrade a workspace to cross-AI `.co-evo/`:

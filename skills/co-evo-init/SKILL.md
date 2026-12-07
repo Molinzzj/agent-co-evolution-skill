@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Works with any Agent Skills client (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, OpenCode, WorkBuddy). Scripts require Python 3.10+."
 metadata:
   author: Molinzzj
-  version: "3.0.0"
+  version: "3.0.1"
 ---
 
 # Personal Brain & Workspace Bootstrap (`co-evo-init`)

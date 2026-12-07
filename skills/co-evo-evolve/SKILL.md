@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Works with any Agent Skills client. Scripts require Python 3.10+."
 metadata:
   author: Molinzzj
-  version: "3.0.0"
+  version: "3.0.1"
 ---
 
 # Paradigm-Agnostic Evolution & Migration (`co-evo-evolve`)
@@ -23,7 +23,7 @@ python scripts/capability_radar.py check --ttl-days 14
 If the user supplies a new protocol spec, release note, or tool URL, inspect it directly instead of waiting for the 14-day window.
 
 ## 2. Audit & Evaluate (Anti-Hype + Anti-Poisoning Gate)
-1. **Mandatory Security Gate**: Run `co-evo-audit` (`../co-evo-audit/scripts/audit_extension.py`) on any downloaded adapter, tool, or extension spec. Immediately reject `HIGH` or `BLOCK` risks.
+1. **Mandatory Security Gate**: Run `co-evo-audit` (`../co-evo-audit/scripts/audit_extension.py`) on any downloaded adapter, tool, or extension spec. Reject `BLOCK` risks outright; require explicit semantic review and user approval for `HIGH` risks.
 2. **5-Axis Objective Scoring**: Generate an evaluation sheet and consult [references/evolution-rubric.md](references/evolution-rubric.md):
    ```bash
    python scripts/capability_radar.py evaluate --name "<candidate>" --replaces "<intent-id>" --source "<url>"

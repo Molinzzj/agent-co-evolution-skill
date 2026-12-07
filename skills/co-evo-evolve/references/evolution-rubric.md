@@ -17,7 +17,7 @@ Use this reference when evaluating a candidate capability (such as a host-native
 | **5. Security & Privacy** | Fails `co-evo-audit` (`HIGH`/`BLOCK`) or exfiltrates secrets | `MEDIUM` with clear sandboxing | `LOW` risk, local-first, zero plaintext secret exposure |
 
 ### Hard Rejection Gates
-- **Security**: Any `HIGH` or `BLOCK` finding from `co-evo-audit` immediately rejects adoption.
+- **Security**: Any `BLOCK` finding from `co-evo-audit` rejects adoption outright; `HIGH` findings require full semantic review and explicit user approval before continuing.
 - **Anti-Hype**: Reject if **Maturity = 0** or total score `< 7 / 10`. Wait and re-check on the next radar cycle.
 
 ## 3. Safe Adapter Upgrade & Rollback Protocol

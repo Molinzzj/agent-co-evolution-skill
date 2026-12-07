@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Works with any Agent Skills client. Pre-scan script requires Python 3.10+."
 metadata:
   author: Molinzzj
-  version: "3.0.0"
+  version: "3.0.1"
 ---
 
 # Extension & Adapter Security Audit (`co-evo-audit`)
@@ -20,7 +20,7 @@ python scripts/audit_extension.py <local-extension-path>
 ```
 The script flags:
 - Invisible or deceptive Unicode controls (zero-width spaces, Bidi overrides, Tag chars, mid-file BOM);
-- Prompt-injection patterns (override instructions, bypass approval, hide from user);
+- Prompt-injection patterns (instruction override, approval bypass, hidden actions);
 - Dangerous execution payloads (`curl|sh`, `iex`, dynamic `eval`/`exec`, `shell=True`, Base64 decode, `rm -rf /`);
 - Sensitive credential paths (`~/.ssh`, `.aws/credentials`, `/etc/shadow`, `.kube/config`, `.env`) and all external domains;
 - Declared commands, servers, and install hooks inside `hooks.json`, `plugin.json`, `.mcp.json`, `package.json`, and `adapter.json`/`registry.json`.

@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.12"]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Run offline unit test suite
+        run: python -m unittest discover -s tests -v
+
+      - name: Run strict security self-audit
+        run: python skills/co-evo-audit/scripts/audit_extension.py . --strict
+
+      - name: Run skill and rule health check
+        run: python skills/co-evo-retro/scripts/rule_health_check.py --skills-dir skills

@@ -58,10 +58,115 @@ SENSITIVE_PATH_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 URL_RE = re.compile(r"https?://[^\s)\]>\"'`]+", re.I)
 
 SEVERITY_ORDER = {"LOW": 0, "MEDIUM": 1, "HIGH": 2, "BLOCK": 3}
+TEST_DIR_NAMES = {"tests", "test", "__tests__", "fixtures", "__fixtures__"}
+DOC_EXTS = {".md", ".markdown", ".rst", ".txt"}
+AGENT_DOC_NAMES = {"skill.md", "claude.md", "gemini.md", "agents.md", "codebuddy.md"}
+FENCE_RE = re.compile(r"^\s*(?:```|~~~)")
+REGEX_DEF_RE = re.compile(r"\bre\.compile\s*\(")
 
 
 def _bump(current: str, candidate: str) -> str:
     return candidate if SEVERITY_ORDER[candidate] > SEVERITY_ORDER[current] else current
+
+
+def _classify_file(fpath: Path, rel: str) -> str:
+    parts_lower = [p.lower() for p in Path(rel).parts]
+    fname = fpath.name.lower()
+    if any(p in TEST_DIR_NAMES for p in parts_lower[:-1]):
+        return "test"
+    if (
+        fname.startswith("test_")
+        or fname.endswith("_test.py")
+        or ".test." in fname
+        or ".spec." in fname
+    ):
+        return "test"
+    if fname in AGENT_DOC_NAMES or fpath.suffix.lower() == ".mdc":
+        return "agent-doc"
+    if fpath.suffix.lower() in DOC_EXTS:
+        return "doc"
+    return "code"
+
+
+def _python_module_docstring_lines(text: str) -> set[int]:
+    """Return 1-based line numbers belonging to a Python file's leading module docstring."""
+    lines = text.splitlines()
+    idx = 0
+    while idx < len(lines):
+        stripped = lines[idx].strip()
+        if not stripped or stripped.startswith("#"):
+            idx += 1
+            continue
+        break
+    if idx >= len(lines):
+        return set()
+    first = lines[idx].lstrip()
+    quote = '"""' if first.startswith('"""') else ("'''" if first.startswith("'''") else "")
+    if not quote:
+        return set()
+    doc_lines: set[int] = {idx + 1}
+    rest = first[3:]
+    if quote in rest:
+        return doc_lines
+    idx += 1
+    while idx < len(lines):
+        doc_lines.add(idx + 1)
+        if quote in lines[idx]:
+            break
+        idx += 1
+    return doc_lines
+
+
+def _is_inline_backtick_mention(line: str, match: re.Match[str]) -> bool:
+    """Return True when a regex match sits inside inline backticks in Markdown prose."""
+    start, end = match.span()
+    left = line.rfind("`", 0, start)
+    if left == -1:
+        return False
+    right = line.find("`", end)
+    if right == -1:
+        return False
+    # Ensure no unmatched backtick between left and right and parity is odd (inside span)
+    if "`" in line[left + 1 : right]:
+        return False
+    return line[:left].count("`") % 2 == 0
+
+
+def _adjust_severity(
+    base_sev: str,
+    *,
+    file_ctx: str,
+    category: str,
+    line: str,
+    lineno: int,
+    match: re.Match[str] | None,
+    in_fence: bool,
+    py_doc_lines: set[int],
+) -> tuple[str, str]:
+    """Adjust finding severity by file & syntactic context without hiding findings."""
+    if file_ctx == "test":
+        return "LOW", "test"
+
+    if file_ctx == "code":
+        if category in {"exec", "sensitive-path", "prompt-injection"}:
+            if lineno in py_doc_lines:
+                return "LOW", "docstring"
+            if REGEX_DEF_RE.search(line):
+                return "LOW", "pattern-def"
+        return base_sev, "code"
+
+    # Markdown / text documents ("agent-doc" or "doc")
+    if category == "invisible":
+        return base_sev, file_ctx
+
+    if not in_fence and match is not None and category in {"exec", "sensitive-path"}:
+        if _is_inline_backtick_mention(line, match):
+            return "LOW", "doc-mention"
+
+    if file_ctx == "doc" and category == "exec" and base_sev in {"HIGH", "BLOCK"}:
+        return "MEDIUM", "doc"
+
+    return base_sev, file_ctx
 
 
 def _has_invisible_unicode(line: str) -> list[str]:
@@ -166,34 +271,93 @@ def scan_target(target: Path) -> dict[str, Any]:
         scanned_files += 1
         rel = fpath.relative_to(base).as_posix()
         manifests.extend(_inspect_manifest(fpath, rel))
+        file_ctx = _classify_file(fpath, rel)
+        py_doc_lines = _python_module_docstring_lines(text) if fpath.suffix.lower() == ".py" else set()
+        in_fence = False
 
         for lineno, line in enumerate(text.splitlines(), start=1):
+            if file_ctx in {"doc", "agent-doc"} and FENCE_RE.match(line):
+                in_fence = not in_fence
+
             # Ignore BOM at very first char of file; flag mid-file BOM too
             check_line = line[1:] if (lineno == 1 and line.startswith("\ufeff")) else line
             if "\ufeff" in check_line:
-                baseline = _bump(baseline, "BLOCK")
-                findings.append({"severity": "BLOCK", "file": rel, "line": lineno, "rule": "mid-file-BOM"})
+                sev, ctx = _adjust_severity(
+                    "BLOCK",
+                    file_ctx=file_ctx,
+                    category="invisible",
+                    line=line,
+                    lineno=lineno,
+                    match=None,
+                    in_fence=in_fence,
+                    py_doc_lines=py_doc_lines,
+                )
+                baseline = _bump(baseline, sev)
+                findings.append({"severity": sev, "context": ctx, "file": rel, "line": lineno, "rule": "mid-file-BOM"})
 
             inv = _has_invisible_unicode(line)
             if inv:
-                baseline = _bump(baseline, "BLOCK")
-                findings.append({"severity": "BLOCK", "file": rel, "line": lineno, "rule": f"invisible-unicode:{','.join(inv)}"})
+                sev, ctx = _adjust_severity(
+                    "BLOCK",
+                    file_ctx=file_ctx,
+                    category="invisible",
+                    line=line,
+                    lineno=lineno,
+                    match=None,
+                    in_fence=in_fence,
+                    py_doc_lines=py_doc_lines,
+                )
+                baseline = _bump(baseline, sev)
+                findings.append({"severity": sev, "context": ctx, "file": rel, "line": lineno, "rule": f"invisible-unicode:{','.join(inv)}"})
 
             for rname, pat in INJECTION_PATTERNS:
-                if pat.search(line):
-                    baseline = _bump(baseline, "HIGH")
-                    findings.append({"severity": "HIGH", "file": rel, "line": lineno, "rule": f"prompt-injection:{rname}"})
-
-            for rname, sev, pat in DANGEROUS_EXEC_PATTERNS:
-                if pat.search(line):
+                m = pat.search(line)
+                if m:
+                    sev, ctx = _adjust_severity(
+                        "HIGH",
+                        file_ctx=file_ctx,
+                        category="prompt-injection",
+                        line=line,
+                        lineno=lineno,
+                        match=m,
+                        in_fence=in_fence,
+                        py_doc_lines=py_doc_lines,
+                    )
                     baseline = _bump(baseline, sev)
-                    findings.append({"severity": sev, "file": rel, "line": lineno, "rule": f"exec:{rname}"})
+                    findings.append({"severity": sev, "context": ctx, "file": rel, "line": lineno, "rule": f"prompt-injection:{rname}"})
+
+            for rname, raw_sev, pat in DANGEROUS_EXEC_PATTERNS:
+                m = pat.search(line)
+                if m:
+                    sev, ctx = _adjust_severity(
+                        raw_sev,
+                        file_ctx=file_ctx,
+                        category="exec",
+                        line=line,
+                        lineno=lineno,
+                        match=m,
+                        in_fence=in_fence,
+                        py_doc_lines=py_doc_lines,
+                    )
+                    baseline = _bump(baseline, sev)
+                    findings.append({"severity": sev, "context": ctx, "file": rel, "line": lineno, "rule": f"exec:{rname}"})
 
             for rname, pat in SENSITIVE_PATH_PATTERNS:
-                if pat.search(line):
-                    sev = "LOW" if rname == "dotenv-reference" else "MEDIUM"
+                m = pat.search(line)
+                if m:
+                    raw_sev = "LOW" if rname == "dotenv-reference" else "MEDIUM"
+                    sev, ctx = _adjust_severity(
+                        raw_sev,
+                        file_ctx=file_ctx,
+                        category="sensitive-path",
+                        line=line,
+                        lineno=lineno,
+                        match=m,
+                        in_fence=in_fence,
+                        py_doc_lines=py_doc_lines,
+                    )
                     baseline = _bump(baseline, sev)
-                    findings.append({"severity": sev, "file": rel, "line": lineno, "rule": f"sensitive-path:{rname}"})
+                    findings.append({"severity": sev, "context": ctx, "file": rel, "line": lineno, "rule": f"sensitive-path:{rname}"})
 
             for m in URL_RE.finditer(line):
                 try:
@@ -240,7 +404,9 @@ def main(argv: list[str] | None = None) -> int:
         if report["findings"]:
             print(f"Findings ({len(report['findings'])}):")
             for f in report["findings"]:
-                print(f"  - [{f['severity']}] {f['file']}:{f['line']} ({f['rule']})")
+                ctx = f.get("context", "")
+                ctx_note = f", context={ctx}" if ctx and ctx not in {"code", "agent-doc"} else ""
+                print(f"  - [{f['severity']}] {f['file']}:{f['line']} ({f['rule']}{ctx_note})")
         else:
             print("Findings: 0 automated hits.")
 
