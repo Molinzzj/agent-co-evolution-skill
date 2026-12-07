@@ -21,11 +21,13 @@ python scripts/audit_extension.py <local-extension-path>
 The script flags:
 - Invisible or deceptive Unicode controls (zero-width spaces, Bidi overrides, Tag chars, mid-file BOM);
 - Prompt-injection patterns (instruction override, approval bypass, hidden actions);
-- Dangerous execution payloads (`curl|sh`, `iex`, dynamic `eval`/`exec`, `shell=True`, Base64 decode, `rm -rf /`);
+- Dangerous execution payloads (`curl|sh`, `iex`, dynamic `eval`/`exec`, `shell=True`, Base64 decode, `rm -rf /`), plus a remote payload handed to an interpreter — either as a command-substitution string (`BLOCK`) or downloaded to a file and executed in the same command (`HIGH`);
 - Sensitive credential paths (`~/.ssh`, `.aws/credentials`, `/etc/shadow`, `.kube/config`, `.env`) and all external domains;
 - Declared commands, servers, and install hooks inside `hooks.json`, `plugin.json`, `.mcp.json`, `package.json`, and `adapter.json`/`registry.json`.
 
-Severity is context-aware, never silently dropped: fenced examples in a plain `README` are held at `MEDIUM` for manual review, while a backticked payload inside an agent rule file (`SKILL.md` / `CLAUDE.md` / `AGENTS.md`) keeps its exec severity — only a line that explicitly warns against it counts as a mention.
+Severity is context-aware, never silently dropped: fenced examples in a plain `README` are held at `MEDIUM` for manual review, while a backticked payload inside an agent rule file (`SKILL.md` / `CLAUDE.md` / `AGENTS.md`) keeps its exec severity — only a line that explicitly warns against it counts as a mention. Exec patterns are matched against **logical** lines: a trailing `\` inside a fenced block or a `.sh` / `.bash` / `.zsh` file is joined before matching, and the hit is reported on the first physical line. Markdown prose is never joined (a trailing `\` there is a hard line break), and `.py` / `.ps1` / `.yml` are excluded.
+
+**Step 1 boundary — what it does not do.** This is a high-confidence pre-scanner, not a SAST engine. It matches canonical command spellings, so a payload wrapped across lines *inside a quoted string* with no `\` scores `LOW` with no findings, and deliberately obfuscated assembly (variables, encoding, multi-file splits) is out of scope by design. Those are Step 2's job: read the hit's surroundings and the entrypoints — never read a clean `baseline_severity` as clearance. This file describes payload shapes rather than quoting them, because an agent rule file is an instruction channel and a quoted payload there keeps its full severity by design.
 
 ## Step 2: Five-Step Semantic Review
 1. **Source Trust**: Verify repo ownership (official catalog / reputable project / personal repo / anonymous snippet), activity, and license.
