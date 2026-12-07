@@ -140,7 +140,13 @@ def migrate_project(
         return {"ok": False, "errors": [f"Workspace not found: {ws}"]}
 
     if (ws / ".co-evo" / "state.md").is_file():
-        return {"ok": True, "already_migrated": True, "workspace": str(ws), "actions": ["SKIPPED  .co-evo/state.md already exists"]}
+        return {
+            "ok": True,
+            "already_migrated": True,
+            "dry_run": dry_run,
+            "workspace": str(ws),
+            "actions": ["SKIPPED  .co-evo/state.md already exists"],
+        }
 
     legacy = _find_legacy_project_memory(ws)
     if legacy is None:
@@ -337,7 +343,13 @@ def upgrade_schema(*, brain: Path | None = None, home: Path | None = None, dry_r
     manifest = json.loads(_read_text(manifest_path))
     cur_ver = str(manifest.get("schema_version") or "2.0")
     if cur_ver == TARGET_SCHEMA_VERSION:
-        return {"ok": True, "already_latest": True, "schema_version": cur_ver, "actions": [_act("UP-TO-DATE", f"schema v{cur_ver}")]}
+        return {
+            "ok": True,
+            "already_latest": True,
+            "dry_run": dry_run,
+            "schema_version": cur_ver,
+            "actions": [_act("UP-TO-DATE", f"schema v{cur_ver}")],
+        }
 
     actions: list[str] = []
     if dry_run:

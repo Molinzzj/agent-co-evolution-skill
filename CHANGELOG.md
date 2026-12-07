@@ -7,6 +7,8 @@ All notable changes to `agent-co-evolution-skill` are documented in this file.
 ## [3.0.3] - 2026-12-07
 
 ### Fixed
+- **`remember --dry-run` printed as if it had written (`brain_engine.py`)**: `init` and `project` hand-rolled `prefix = "[DRY-RUN] " if args.dry_run else ""`, and `remember` was the branch that did not — so a dry run emitted `UPDATED  <path>`, byte-identical to a real write, while the envelope had correctly carried `dry_run: true` all along. Text rendering now goes through one `_print_result()` helper that reads `dry_run` from the envelope and prefixes every action, for all three subcommands. `--json` output is unchanged: actions stay marker-free.
+- **No-op envelopes omitted `dry_run` (`migrate_brain.py`)**: `migrate-project` on an already-migrated workspace and `upgrade-schema` on an up-to-date brain both returned early without the field, so a `--dry-run` on either path produced an envelope that never said it was one, and the text renderer silently dropped the marker. Both early returns now carry `dry_run`.
 - **`--json` dry-run `actions` carried the presentation marker (`migrate_brain.py`)**: 3.0.2 moved `migrate_brain.py` onto the `[DRY-RUN] ` marker but embedded it inside each `actions` entry, while `brain_engine.py` only prefixed it when printing. Two scripts, two JSON contracts — a consumer parsing `actions` had to know which script produced the report. Actions are now plain data (`CREATED  <path>`) in both, and the top-level `dry_run` flag says whether they happened; `main()` adds the marker for humans only. This changes the `actions` strings in `--json --dry-run` output, which is why it is not folded into 3.0.2.
 
 ### Changed
@@ -14,6 +16,9 @@ All notable changes to `agent-co-evolution-skill` are documented in this file.
 
 ### Docs
 - **Corrected an overstated note in the 3.0.2 entry**: it said `memory_sync_template.py` already used a `[DRY-RUN] ` marker on the normal verbs. It did not — it used the marker but kept `would-*` verbs. The 3.0.2 entry now describes what that release actually changed, and the alignment landed here.
+
+### Added
+- Test asserting the marker covers every subcommand that prints actions, not just the one that was edited: `remember` in text mode carries `[DRY-RUN] `, its envelope stays marker-free, and both no-op early returns report `dry_run`.
 
 ## [3.0.2] - 2026-12-07
 

@@ -751,6 +751,74 @@ class TestCoEvolutionV3(unittest.TestCase):
         self.assertEqual(mb._act("UP-TO-DATE", "x"), "UP-TO-DATE x")
         self.assertEqual(mb.DRY_PREFIX, "[DRY-RUN] ")
 
+    def test_13_dry_run_marker_covers_every_subcommand(self) -> None:
+        """The `[DRY-RUN] ` marker is applied once, at render time, for every subcommand.
+
+        `brain_engine.py remember --dry-run` used to print `UPDATED <path>` — the same
+        line a real write prints. The envelope was always right; only the human view
+        lied, because the marker was hand-rolled per branch and `remember` was the one
+        branch that forgot. Both halves are pinned here: text carries the marker, the
+        envelope carries `dry_run` and marker-free actions.
+        """
+        home = self.fake_home
+        r_init = _run([sys.executable, str(BRAIN_SCRIPT), "init", "--home", str(home)])
+        self.assertEqual(r_init.returncode, 0, r_init.stderr)
+
+        def remember(*extra: str) -> subprocess.CompletedProcess[str]:
+            return _run([
+                sys.executable, str(BRAIN_SCRIPT), "remember",
+                "--kind", "profile", "--entry", "always use the .venv python for tests",
+                "--home", str(home), *extra,
+            ])
+
+        dry = remember("--dry-run")
+        self.assertEqual(dry.returncode, 0, dry.stderr)
+        self.assertTrue(dry.stdout.splitlines(), dry.stdout)
+        for line in dry.stdout.splitlines():
+            self.assertTrue(line.startswith("[DRY-RUN] "), line)
+
+        written = remember()
+        self.assertEqual(written.returncode, 0, written.stderr)
+        for line in written.stdout.splitlines():
+            self.assertNotIn("[DRY-RUN]", line)
+
+        envelope = json.loads(remember("--dry-run", "--json").stdout)
+        self.assertTrue(envelope["dry_run"])
+        self.assertTrue(envelope["actions"], envelope)
+        for act in envelope["actions"]:
+            self.assertFalse(act.startswith("[DRY-RUN]"), act)
+
+        # No-op paths return before doing any work, and both used to omit `dry_run`
+        # entirely — the text renderer would then drop the marker without complaint.
+        already = self.tmp / "already_migrated"
+        (already / ".co-evo").mkdir(parents=True)
+        (already / ".co-evo" / "state.md").write_text("# state\n", encoding="utf-8")
+
+        r_noop = _run([
+            sys.executable, str(MIGRATE_SCRIPT), "migrate-project",
+            "--workspace", str(already), "--home", str(home), "--dry-run", "--json",
+        ])
+        self.assertEqual(r_noop.returncode, 0, r_noop.stderr)
+        noop_env = json.loads(r_noop.stdout)
+        self.assertTrue(noop_env["already_migrated"], noop_env)
+        self.assertTrue(noop_env["dry_run"], noop_env)
+
+        r_noop_text = _run([
+            sys.executable, str(MIGRATE_SCRIPT), "migrate-project",
+            "--workspace", str(already), "--home", str(home), "--dry-run",
+        ])
+        self.assertEqual(r_noop_text.returncode, 0, r_noop_text.stderr)
+        self.assertTrue(r_noop_text.stdout.startswith("[DRY-RUN] "), r_noop_text.stdout)
+
+        r_latest = _run([
+            sys.executable, str(MIGRATE_SCRIPT), "upgrade-schema",
+            "--home", str(home), "--dry-run", "--json",
+        ])
+        self.assertEqual(r_latest.returncode, 0, r_latest.stderr)
+        latest_env = json.loads(r_latest.stdout)
+        self.assertTrue(latest_env["already_latest"], latest_env)
+        self.assertTrue(latest_env["dry_run"], latest_env)
+
 
 if __name__ == "__main__":
     unittest.main()

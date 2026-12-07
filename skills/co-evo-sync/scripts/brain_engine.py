@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 SCHEMA_VERSION = "3.0"
+DRY_PREFIX = "[DRY-RUN] "
 PROFILE_MAX_LINES = 50
 GROWTH_COMPASS_MAX_LINES = 50
 PROJECT_STATE_MAX_LINES = 40
@@ -1154,6 +1155,24 @@ def brain_status(*, brain: Path | None = None, home: Path | None = None) -> dict
     }
 
 
+def _print_result(res: dict[str, Any]) -> None:
+    """Render one result envelope for humans.
+
+    Envelope `actions` stay marker-free: they are the machine-readable contract
+    shared with `--json`, where the `dry_run` field already says what they are.
+    The marker is therefore applied here, once, for every subcommand that prints
+    actions — hand-rolling it per branch is exactly how `remember` drifted into
+    printing a dry run as `UPDATED <path>`, indistinguishable from a real write.
+    """
+    for err in res.get("errors", []):
+        print(f"[ERROR] {err}", file=sys.stderr)
+    prefix = DRY_PREFIX if res.get("dry_run") else ""
+    for act in res.get("actions", []):
+        print(f"{prefix}{act}")
+    for hint in res.get("hints", []):
+        print(f"[HINT] {hint}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Canonical personal/project brain & multi-host projector (v3.0).")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1242,13 +1261,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.json:
             print(json.dumps(res, ensure_ascii=False, indent=2))
         else:
-            for err in res.get("errors", []):
-                print(f"[ERROR] {err}", file=sys.stderr)
-            prefix = "[DRY-RUN] " if args.dry_run else ""
-            for act in res["actions"]:
-                print(f"{prefix}{act}")
-            for hint in res.get("hints", []):
-                print(f"[HINT] {hint}")
+            _print_result(res)
         return 0 if res.get("ok") else 1
 
     if args.command == "project":
@@ -1264,11 +1277,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.json:
             print(json.dumps(res, ensure_ascii=False, indent=2))
         else:
-            for err in res.get("errors", []):
-                print(f"[ERROR] {err}", file=sys.stderr)
-            prefix = "[DRY-RUN] " if args.dry_run else ""
-            for act in res.get("actions", []):
-                print(f"{prefix}{act}")
+            _print_result(res)
         return 0 if res.get("ok") else 1
 
     if args.command == "remember":
@@ -1292,10 +1301,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.json:
             print(json.dumps(res, ensure_ascii=False, indent=2))
         else:
-            for err in res.get("errors", []):
-                print(f"[ERROR] {err}", file=sys.stderr)
-            for act in res.get("actions", []):
-                print(act)
+            _print_result(res)
         return 0 if res.get("ok") else 1
 
     if args.command == "search-patterns":
