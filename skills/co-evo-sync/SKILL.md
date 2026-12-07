@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Works with any Agent Skills client. Scripts require Python 3.10+ (and Git for backup/restore)."
 metadata:
   author: Molinzzj
-  version: "3.0.3"
+  version: "3.1.0"
 ---
 
 # Multi-Host Projection, Backup & Agent Attribution (`co-evo-sync`)
@@ -22,6 +22,12 @@ python scripts/brain_engine.py project --hosts auto --dry-run
 python scripts/brain_engine.py project --hosts auto
 ```
 - For Cursor global rules (UI-only), tell the user `~/.co-evo/exports/cursor-user-rules.txt` was updated for one-click paste; project-level `.cursor/rules/co-evo.mdc` updates automatically when `--workspace <repo>` is passed.
+- **Reference-only hosts**: WorkBuddy Desktop keeps its own memory file and rewrites it on its own schedule, so no managed block is written there. Its projection is a `REFERENCE` action pointing at `~/.co-evo/profile.md`, surfaced by the `SessionStart` hook. Never hand-edit a host's memory file to make the profile "show up".
+
+## 1.1 Output Contract (all scripts)
+Every action line is `VERB` + padding to column 9 + detail, rendered by one helper (`brain_engine._act`); `migrate_brain.py` and `scaffold_project.py` delegate to it. Two rules keep the logs machine-readable:
+- **`actions` are plain data in `--json`**: no `[DRY-RUN] ` marker inside the strings. The envelope's `dry_run` field says whether they happened.
+- **The marker is presentation only**: text output prefixes every action with `[DRY-RUN] ` when `dry_run` is true, so a preview differs from the real run by the prefix and nothing else.
 
 ## 2. Sanitized Git Mirror Backup & New-Machine Restore
 1. **Initialize mirror repo** (once):

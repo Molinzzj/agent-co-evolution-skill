@@ -58,6 +58,18 @@ python skills/co-evo-evolve/scripts/migrate_brain.py migrate-project --workspace
 python skills/co-evo-evolve/scripts/migrate_brain.py migrate-project --workspace <repo>
 ```
 
+### 4. 怎么看输出（预览 vs 真写）
+所有脚本统一按「动词 + 固定列 + 细节」打印，`--dry-run` 只改前缀，不改措辞：
+
+```text
+CREATED  ~/.claude/CLAUDE.md (claude)
+[DRY-RUN] CREATED  ~/.claude/CLAUDE.md (claude)
+```
+
+`--json` 返回同样的字符串但不带前缀，另有顶层 `dry_run` 字段——消费方读字段，不用去剥前缀。
+
+**WorkBuddy Desktop 属于「只读引用」宿主**：它的 `MEMORY.md` 归宿主所有、宿主自己会重写，所以 `project` 只输出 `REFERENCE  ~/.co-evo/profile.md`，不往里写。个人画像照样能到 agent 手里——`SessionStart` hook 会把这份规范文件的路径说清楚，按需读取。
+
 ## 6 个核心技能一览
 
 | Skill | 定位分层 | 职责范围 | 确定性脚本 |

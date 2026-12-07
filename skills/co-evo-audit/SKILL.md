@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Works with any Agent Skills client. Pre-scan script requires Python 3.10+."
 metadata:
   author: Molinzzj
-  version: "3.0.3"
+  version: "3.1.0"
 ---
 
 # Extension & Adapter Security Audit (`co-evo-audit`)
@@ -24,6 +24,8 @@ The script flags:
 - Dangerous execution payloads (`curl|sh`, `iex`, dynamic `eval`/`exec`, `shell=True`, Base64 decode, `rm -rf /`);
 - Sensitive credential paths (`~/.ssh`, `.aws/credentials`, `/etc/shadow`, `.kube/config`, `.env`) and all external domains;
 - Declared commands, servers, and install hooks inside `hooks.json`, `plugin.json`, `.mcp.json`, `package.json`, and `adapter.json`/`registry.json`.
+
+Severity is context-aware, never silently dropped: fenced examples in a plain `README` are held at `MEDIUM` for manual review, while a backticked payload inside an agent rule file (`SKILL.md` / `CLAUDE.md` / `AGENTS.md`) keeps its exec severity — only a line that explicitly warns against it counts as a mention.
 
 ## Step 2: Five-Step Semantic Review
 1. **Source Trust**: Verify repo ownership (official catalog / reputable project / personal repo / anonymous snippet), activity, and license.

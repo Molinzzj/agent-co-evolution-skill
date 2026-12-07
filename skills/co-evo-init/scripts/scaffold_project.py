@@ -20,7 +20,10 @@ from typing import Any
 
 TEMPLATES_ROOT = Path(__file__).resolve().parent.parent / "assets" / "templates"
 
-HOST_MAP: dict[str, tuple[str, str]] = {
+# `None` as the rule file means the host owns that file itself (WorkBuddy Desktop keeps
+# its workspace memory there and rewrites it on its own schedule), so the scaffolder
+# points at `.co-evo/` instead of writing into it.
+HOST_MAP: dict[str, tuple[str | None, str]] = {
     "antigravity": ("GEMINI.md", ".agents/skills"),
     "claude": ("CLAUDE.md", ".claude/skills"),
     "codex": ("AGENTS.md", ".agents/skills"),
@@ -28,10 +31,21 @@ HOST_MAP: dict[str, tuple[str, str]] = {
     "gemini-cli": ("GEMINI.md", ".gemini/skills"),
     "gemini": ("GEMINI.md", ".gemini/skills"),
     "opencode": ("AGENTS.md", ".opencode/skills"),
-    "workbuddy-desktop": (".workbuddy/memory/MEMORY.md", ".workbuddy/skills"),
+    "workbuddy-desktop": (None, ".workbuddy/skills"),
     "workbuddy-cli": ("CODEBUDDY.md", ".codebuddy/skills"),
     "generic": ("AGENTS.md", ".agents/skills"),
 }
+
+_FALLBACK_VERB_WIDTH = 9
+
+
+def _act(verb: str, detail: str) -> str:
+    """Render one action line through `brain_engine._act`, the suite's single renderer."""
+    engine = _load_brain_engine()
+    if engine is not None:
+        return engine._act(verb, detail)
+    return f"{verb}{' ' * max(_FALLBACK_VERB_WIDTH - len(verb), 1)}{detail}"
+
 
 PROJECT_START = "<!-- co-evo:project:start v3.0 -->"
 PROJECT_END = "<!-- co-evo:project:end -->"
@@ -65,7 +79,7 @@ def _sanitize_module_name(raw: str) -> str:
 def _write_lf(path: Path, text: str, *, dry_run: bool, force: bool, actions: list[str]) -> None:
     existed = path.exists()
     if existed and not force:
-        actions.append(f"SKIPPED  {path}")
+        actions.append(_act("SKIPPED", str(path)))
         return
     tag = "UPDATED" if existed else "CREATED"
     if not dry_run:
@@ -74,7 +88,7 @@ def _write_lf(path: Path, text: str, *, dry_run: bool, force: bool, actions: lis
         if normalized and not normalized.endswith("\n"):
             normalized += "\n"
         path.write_bytes(normalized.encode("utf-8"))
-    actions.append(f"{tag}  {path}")
+    actions.append(_act(tag, str(path)))
 
 
 def _detect_eol(path: Path) -> str:
@@ -112,14 +126,14 @@ def _upsert_project_block(path: Path, block_body: str, *, dry_run: bool, actions
         rendered = existing.rstrip("\n") + "\n\n" + managed + "\n"
 
     if rendered == existing:
-        actions.append(f"UNCHANGED  {path}")
+        actions.append(_act("UNCHANGED", str(path)))
         return
     tag = "UPDATED" if existed else "CREATED"
     if not dry_run:
         path.parent.mkdir(parents=True, exist_ok=True)
         out = rendered.replace("\n", "\r\n") if orig_eol == "\r\n" else rendered
         path.write_bytes(out.encode("utf-8"))
-    actions.append(f"{tag}  {path}")
+    actions.append(_act(tag, str(path)))
 
 
 def _merge_gitignore(target_dir: Path, template_path: Path, *, dry_run: bool, actions: list[str]) -> None:
@@ -132,7 +146,7 @@ def _merge_gitignore(target_dir: Path, template_path: Path, *, dry_run: bool, ac
         existing_set = {line.strip() for line in existing_raw.splitlines() if line.strip()}
         missing = [line for line in tmpl_lines if line.strip() and line.strip() not in existing_set]
         if not missing:
-            actions.append(f"SKIPPED  {gi_path} (already contains memory entries)")
+            actions.append(_act("SKIPPED", f"{gi_path} (already contains memory entries)"))
             return
         sep = "" if (not existing_raw or existing_raw.endswith("\n")) else "\n"
         new_text = existing_raw + sep + "\n# Added by co-evo-init\n" + "\n".join(missing) + "\n"
@@ -143,7 +157,7 @@ def _merge_gitignore(target_dir: Path, template_path: Path, *, dry_run: bool, ac
     if not dry_run:
         gi_path.parent.mkdir(parents=True, exist_ok=True)
         gi_path.write_bytes(new_text.replace("\r\n", "\n").encode("utf-8"))
-    actions.append(f"{tag}  {gi_path}")
+    actions.append(_act(tag, str(gi_path)))
 
 
 def _render_text(text: str, project_name: str, skills_rel: str) -> str:
@@ -177,18 +191,18 @@ def _update_projects_index(
     actions: list[str],
 ) -> None:
     if not index_path.is_file():
-        actions.append(f"SKIPPED  {index_path} (file not found)")
+        actions.append(_act("SKIPPED", f"{index_path} (file not found)"))
         return
     raw = index_path.read_text(encoding="utf-8").replace("\r\n", "\n")
     if f"| {project_name} |" in raw or f"| `{project_name}` |" in raw:
-        actions.append(f"SKIPPED  {index_path} (entry for {project_name} exists)")
+        actions.append(_act("SKIPPED", f"{index_path} (entry for {project_name} exists)"))
         return
     row = f"| {project_name} | `<workspace>/{project_name}` | {stack or '`<TBD>`'} | `{template}` (`{tier}`) | Active |"
     sep = "" if raw.endswith("\n") else "\n"
     updated = raw + sep + row + "\n"
     if not dry_run:
         index_path.write_bytes(updated.encode("utf-8"))
-    actions.append(f"UPDATED  {index_path} (appended {project_name})")
+    actions.append(_act("UPDATED", f"{index_path} (appended {project_name})"))
 
 
 def _resolve_hosts(args: argparse.Namespace) -> list[str]:
@@ -253,9 +267,11 @@ def scaffold(args: argparse.Namespace) -> tuple[int, list[str]]:
 
     if args.legacy_skill_memory and not args.native_memory:
         rules_src = tmpl_dir / "AGENT_RULES.md"
-        if rules_src.is_file():
+        if rules_src.is_file() and primary_rules_rel is not None:
             rules_text = _render_text(rules_src.read_text(encoding="utf-8"), project_name, primary_skills_rel)
             _write_lf(target / primary_rules_rel, rules_text, dry_run=args.dry_run, force=args.force, actions=actions)
+        elif rules_src.is_file():
+            actions.append(_act("REFERENCE", f"{primary_host} keeps its own memory file; v2 rule file not written"))
 
         if template == "standard-engineering":
             pm_dir = target / primary_skills_rel / "project-memory"
@@ -307,6 +323,7 @@ def scaffold(args: argparse.Namespace) -> tuple[int, list[str]]:
                     )
     else:
         projected_rels: list[str] = []
+        reference_hosts: list[str] = []
         if not args.native_memory:
             co_evo_dir = target / ".co-evo"
             state_tmpl = proj_brain_tmpl / "state.md"
@@ -346,9 +363,15 @@ def scaffold(args: argparse.Namespace) -> tuple[int, list[str]]:
         pointer_block = _build_project_pointer_block(project_name, tier, template)
         for idx, host in enumerate(selected_hosts):
             rel_rule, skills_rel = HOST_MAP[host]
+            if rel_rule is None:
+                actions.append(
+                    _act("REFERENCE", f".co-evo/state.md ({host}: read-only pointer, host memory file untouched)")
+                )
+                reference_hosts.append(host)
+                continue
             rule_path = (target / rel_rule).resolve()
             if rule_path in seen_targets:
-                actions.append(f"DEDUPED  {rule_path} ({host})")
+                actions.append(_act("DEDUPED", f"{rule_path} ({host})"))
                 continue
             seen_targets.add(rule_path)
             projected_rels.append(Path(rel_rule).as_posix())
@@ -374,6 +397,7 @@ def scaffold(args: argparse.Namespace) -> tuple[int, list[str]]:
                 "template": template,
                 "modules": modules,
                 "adapters_projected": projected_rels,
+                "reference_only_adapters": reference_hosts,
                 "created_at": _utc_now(),
                 "updated_at": _utc_now(),
             }
