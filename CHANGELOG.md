@@ -4,6 +4,17 @@ All notable changes to `agent-co-evolution-skill` are documented in this file.
 
 > **v3.x Schema Freeze**: The `~/.co-evo/` and `<repo>/.co-evo/` directory layouts and `schema_version: "3.0"` file formats are frozen for the entire v3.x series. Subsequent v3.x releases are strictly backward-compatible bug fixes and additive enhancements.
 
+## [3.0.3] - 2026-12-07
+
+### Fixed
+- **`--json` dry-run `actions` carried the presentation marker (`migrate_brain.py`)**: 3.0.2 moved `migrate_brain.py` onto the `[DRY-RUN] ` marker but embedded it inside each `actions` entry, while `brain_engine.py` only prefixed it when printing. Two scripts, two JSON contracts — a consumer parsing `actions` had to know which script produced the report. Actions are now plain data (`CREATED  <path>`) in both, and the top-level `dry_run` flag says whether they happened; `main()` adds the marker for humans only. This changes the `actions` strings in `--json --dry-run` output, which is why it is not folded into 3.0.2.
+
+### Changed
+- **`memory_sync_template.py` dry-run verbs**: it still emitted `[DRY-RUN] would-create` / `would-update` / `would-remove` — a fourth naming scheme. `copy_file_if_changed()` now returns `CREATED` / `UPDATED` / `UNCHANGED` in both modes (the flag decides whether the copy happens, not what the action is called), and the preview renders through the same 9-column verb field as the other scripts. Note this script still prints per-file detail only in `--dry-run`; a real sync reports a summary plus `git status`, so there is no per-file line to compare against.
+
+### Docs
+- **Corrected an overstated note in the 3.0.2 entry**: it said `memory_sync_template.py` already used a `[DRY-RUN] ` marker on the normal verbs. It did not — it used the marker but kept `would-*` verbs. The 3.0.2 entry now describes what that release actually changed, and the alignment landed here.
+
 ## [3.0.2] - 2026-12-07
 
 ### Fixed
@@ -18,7 +29,7 @@ All notable changes to `agent-co-evolution-skill` are documented in this file.
 - Regression test asserting `--dry-run` and the real run emit the same verb for the same action.
 
 ### Changed
-- **One dry-run vocabulary across scripts (`migrate_brain.py`)**: `--dry-run` used `WOULD-CREATE` / `WOULD-REMOVE` / `WOULD-UPGRADE`, while `brain_engine.py` and `memory_sync_template.py` used a `[DRY-RUN] ` prefix on the normal verbs. `migrate_brain.py` now renders actions through a single helper, so a dry run differs from the real run by the marker only — `[DRY-RUN] CREATED` becomes `CREATED`. No behaviour change, only output readability.
+- **One dry-run vocabulary in `migrate_brain.py`**: `--dry-run` used `WOULD-CREATE` / `WOULD-REMOVE` / `WOULD-UPGRADE` while `brain_engine.py` used a `[DRY-RUN] ` marker on the normal verbs. `migrate_brain.py` now renders actions through a single helper, so a dry run differs from the real run by the marker only — `[DRY-RUN] CREATED` becomes `CREATED`. `memory_sync_template.py` was not touched by this release; it was aligned in 3.0.3.
 - **Release version has a single source of truth (`tests/test_v3_suite.py`)**: the version assertions hardcoded `3.0.1` in four places, so every release required editing the test as well. They now read `plugin.json` and assert `marketplace.json` and all six `SKILL.md` files against it, turning the bump into one edit plus a consistency check.
 
 ## [3.0.1] - 2026-12-07

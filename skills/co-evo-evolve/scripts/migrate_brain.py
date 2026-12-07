@@ -37,15 +37,15 @@ DRY_PREFIX = "[DRY-RUN] "
 VERB_WIDTH = 9
 
 
-def _act(verb: str, detail: str, *, dry_run: bool = False) -> str:
+def _act(verb: str, detail: str) -> str:
     """Render one action line.
 
-    A dry run only prepends a marker: the same action therefore reads identically
-    before and after the real run, instead of switching to a separate `WOULD-*`
-    vocabulary that users have to translate in their head.
+    The line carries no dry-run marker: whether the action actually happened is already
+    reported by the top-level `dry_run` flag, and `--json` consumers should not have to
+    strip a prefix out of their data. `main()` adds the marker when printing.
     """
     pad = max(VERB_WIDTH - len(verb), 1)
-    return f"{DRY_PREFIX if dry_run else ''}{verb}{' ' * pad}{detail}"
+    return f"{verb}{' ' * pad}{detail}"
 
 
 def _utc_now() -> str:
@@ -185,11 +185,11 @@ def migrate_project(
         existing_to_backup.append(mdc)
 
     if dry_run:
-        actions.append(_act("BACKUP", f"{len(existing_to_backup)} file(s) -> {backup_dir}", dry_run=True))
-        actions.append(_act("CREATED", f"{state_dst} (from {legacy_entry.relative_to(ws).as_posix()})", dry_run=True))
+        actions.append(_act("BACKUP", f"{len(existing_to_backup)} file(s) -> {backup_dir}"))
+        actions.append(_act("CREATED", f"{state_dst} (from {legacy_entry.relative_to(ws).as_posix()})"))
         for mod_src in legacy_modules:
-            actions.append(_act("COPIED", f"{mod_src.relative_to(ws).as_posix()} -> .co-evo/modules/{mod_src.name}", dry_run=True))
-        actions.append(_act("CREATED", str(meta_dst), dry_run=True))
+            actions.append(_act("COPIED", f"{mod_src.relative_to(ws).as_posix()} -> .co-evo/modules/{mod_src.name}"))
+        actions.append(_act("CREATED", str(meta_dst)))
         return {
             "ok": True,
             "dry_run": True,
@@ -288,10 +288,10 @@ def migrate_personal(
         )
 
     if dry_run:
-        actions.append(_act("CREATED", str(b), dry_run=True))
-        actions.append(_act("IMPORTED", f"{src_rules} -> {b / 'profile.md'}", dry_run=True))
+        actions.append(_act("CREATED", str(b)))
+        actions.append(_act("IMPORTED", f"{src_rules} -> {b / 'profile.md'}"))
         if from_index is not None:
-            actions.append(_act("IMPORTED", f"{from_index} -> {b / 'projects' / 'index.md'}", dry_run=True))
+            actions.append(_act("IMPORTED", f"{from_index} -> {b / 'projects' / 'index.md'}"))
         return {"ok": True, "dry_run": True, "brain_dir": str(b), "warnings": warnings, "actions": actions}
 
     init_res = engine.init_brain(brain=b, home=h, dry_run=False)
@@ -346,7 +346,7 @@ def upgrade_schema(*, brain: Path | None = None, home: Path | None = None, dry_r
             "dry_run": True,
             "from_version": cur_ver,
             "to_version": TARGET_SCHEMA_VERSION,
-            "actions": [_act("UPGRADED", f"{b} schema v{cur_ver} -> v{TARGET_SCHEMA_VERSION} with full backup", dry_run=True)],
+            "actions": [_act("UPGRADED", f"{b} schema v{cur_ver} -> v{TARGET_SCHEMA_VERSION} with full backup")],
         }
 
     backup_id = _timestamp_id()
@@ -390,7 +390,7 @@ def rollback(*, target: Path, backup_id: str, dry_run: bool = False) -> dict[str
         if dst.is_file():
             if not dry_run:
                 dst.unlink()
-            actions.append(_act("REMOVED", str(dst), dry_run=dry_run))
+            actions.append(_act("REMOVED", str(dst)))
 
     for item in manifest.get("saved_files", []):
         orig_rel = item["orig_rel"]
@@ -402,7 +402,7 @@ def rollback(*, target: Path, backup_id: str, dry_run: bool = False) -> dict[str
             if not dry_run:
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(snap, dst)
-            actions.append(_act("RESTORED", str(dst), dry_run=dry_run))
+            actions.append(_act("RESTORED", str(dst)))
 
     return {"ok": True, "dry_run": dry_run, "backup_id": backup_id, "actions": actions}
 
@@ -461,8 +461,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[ERROR] {err}", file=sys.stderr)
         for warn in res.get("warnings", []):
             print(f"[WARN]  {warn}")
+        # Actions are plain data; the marker is presentation, added only for humans.
+        prefix = DRY_PREFIX if res.get("dry_run") else ""
         for act in res.get("actions", []):
-            print(act)
+            print(f"{prefix}{act}")
     return 0 if res.get("ok") else 1
 
 

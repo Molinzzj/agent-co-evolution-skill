@@ -23,6 +23,18 @@ BINARY_EXTS = {
     ".pyc", ".pyo", ".exe", ".dll", ".so", ".zip", ".tar", ".gz",
 }
 
+# Action-line rendering, deliberately duplicated per script rather than imported: every
+# script here must run standalone with no shared module on sys.path. Same marker and same
+# verb field width as `brain_engine.py` and `migrate_brain.py`.
+DRY_PREFIX = "[DRY-RUN] "
+ACTION_WIDTH = 9
+
+
+def _line(verb: str, detail: str) -> str:
+    """Render one action line; the caller decides whether to prepend `DRY_PREFIX`."""
+    return f"{verb}{' ' * max(ACTION_WIDTH - len(verb), 1)}{detail}"
+
+
 SECRET_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("github-token", re.compile(r"\b(?:gho|ghp|ghu|ghs|ghr)_[A-Za-z0-9]{10,}\b")),
     ("github-pat", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{10,}\b")),
@@ -148,17 +160,23 @@ def load_local_denylist(denylist_path: Path) -> list[tuple[int, str]]:
 def copy_file_if_changed(
     src: Path, dst: Path, backup_existing: bool = False, dry_run: bool = False
 ) -> str:
-    """Copy a single file only when content differs; optionally save .bak backup."""
+    """Copy a single file only when content differs; optionally save .bak backup.
+
+    Returns the action verb. It is the same in both modes on purpose: `dry_run` decides
+    whether the copy happens, not what the action is called, so a preview and the run that
+    follows it read identically.
+    """
     existed = dst.exists()
     if existed and filecmp.cmp(src, dst, shallow=False):
-        return "unchanged"
+        return "UNCHANGED"
+    verb = "UPDATED" if existed else "CREATED"
     if dry_run:
-        return "would-update" if existed else "would-create"
+        return verb
     dst.parent.mkdir(parents=True, exist_ok=True)
     if backup_existing and existed:
         shutil.copy2(dst, dst.with_name(dst.name + ".bak"))
     shutil.copy2(src, dst)
-    return "updated" if existed else "created"
+    return verb
 
 
 def _is_excluded(rel: Path, excludes: set[str]) -> bool:
@@ -198,17 +216,17 @@ def sync_tree(
         res = copy_file_if_changed(
             src_file, dst_dir / rel, backup_existing=backup_existing, dry_run=dry_run
         )
-        if res != "unchanged":
+        if res != "UNCHANGED":
             changed += 1
             if dry_run:
-                print(f"[DRY-RUN] {res}: {dst_dir / rel}")
+                print(f"{DRY_PREFIX}{_line(res, str(dst_dir / rel))}")
 
     if clean and dst_dir.exists():
         for dst_file in list(dst_dir.rglob("*")):
             if dst_file.is_file() and dst_file.relative_to(dst_dir) not in expected_rel:
                 cleaned += 1
                 if dry_run:
-                    print(f"[DRY-RUN] would-remove: {dst_file}")
+                    print(f"{DRY_PREFIX}{_line('REMOVED', str(dst_file))}")
                 else:
                     dst_file.unlink()
     return changed, cleaned
@@ -363,10 +381,10 @@ def cmd_sync(
             print(f"[SKIP] Missing whitelisted file: {src}")
             continue
         res = copy_file_if_changed(src, dst, dry_run=dry_run)
-        if res != "unchanged":
+        if res != "UNCHANGED":
             total_changed += 1
             if dry_run:
-                print(f"[DRY-RUN] {res}: {dst}")
+                print(f"{DRY_PREFIX}{_line(res, str(dst))}")
 
     for entry in cfg.get("dirs", []):
         src_dir = expand_path(entry["source"], config_base)
@@ -419,10 +437,10 @@ def cmd_restore(config_path: Path, dry_run: bool = False) -> int:
             print(f"[SKIP] Missing mirrored file: {src}")
             continue
         res = copy_file_if_changed(src, dst, backup_existing=True, dry_run=dry_run)
-        if res != "unchanged":
+        if res != "UNCHANGED":
             changed += 1
             if dry_run:
-                print(f"[DRY-RUN] {res}: {dst}")
+                print(f"{DRY_PREFIX}{_line(res, str(dst))}")
 
     for entry in cfg.get("dirs", []):
         src_dir = resolve_within(mirror_root, entry["mirror"])

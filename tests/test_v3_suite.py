@@ -407,6 +407,17 @@ class TestCoEvolutionV3(unittest.TestCase):
         }
         cfg_path = mirror / "sync_config.json"
         cfg_path.write_text(json.dumps(cfg), encoding="utf-8")
+
+        # Dry-run preview uses the same verbs the real run reports, marked only by the prefix
+        r_sync_dry = _run([sys.executable, str(SYNC_SCRIPT), "sync", "--config", str(cfg_path), "--dry-run"])
+        self.assertEqual(r_sync_dry.returncode, 0, r_sync_dry.stderr)
+        dry_lines = [ln for ln in r_sync_dry.stdout.splitlines() if ln.startswith("[DRY-RUN] ")]
+        self.assertTrue(dry_lines, r_sync_dry.stdout)
+        for ln in dry_lines:
+            self.assertNotIn("would-", ln)
+            self.assertRegex(ln, r"^\[DRY-RUN\] (CREATED|UPDATED|REMOVED) +.")
+        self.assertFalse((mirror / "brain" / "profile.md").exists())
+
         self.assertEqual(_run([sys.executable, str(SYNC_SCRIPT), "sync", "--config", str(cfg_path)]).returncode, 0)
         self.assertTrue((mirror / "brain" / "profile.md").is_file())
         self.assertFalse((mirror / "brain" / "capabilities" / "radar-state.json").exists())
@@ -698,19 +709,37 @@ class TestCoEvolutionV3(unittest.TestCase):
             self.assertEqual(res.returncode, 0, res.stderr)
             return json.loads(res.stdout)["actions"]
 
+        def text(*extra: str) -> list[str]:
+            res = _run([
+                sys.executable, str(MIGRATE_SCRIPT), "migrate-project",
+                "--workspace", str(v2_proj), "--home", str(self.fake_home), *extra,
+            ])
+            self.assertEqual(res.returncode, 0, res.stderr)
+            return res.stdout.splitlines()
+
         preview = actions("--dry-run")
+        preview_text = text("--dry-run")
         applied = actions()
         self.assertTrue(preview)
 
-        # A dry run differs from the real run by the marker only, never by a second
-        # vocabulary — users compare the preview against what actually happened.
+        # `--json` actions are plain data: the marker is presentation, and consumers should
+        # not have to strip it back out. `dry_run` on the envelope already says what they are.
         for line in preview:
-            self.assertTrue(line.startswith("[DRY-RUN] "), line)
+            self.assertFalse(line.startswith("[DRY-RUN]"), line)
             self.assertNotIn("WOULD", line)
 
-        preview_verbs = {line.split()[1] for line in preview}
+        # Humans still get the marker
+        for line in preview_text:
+            self.assertTrue(line.startswith("[DRY-RUN] "), line)
+
+        # Same verb either way — the marker is the only difference, never a second vocabulary
+        preview_verbs = {line.split()[0] for line in preview}
         applied_verbs = {line.split()[0] for line in applied}
         self.assertLessEqual(preview_verbs, applied_verbs, (preview_verbs, applied_verbs))
+
+        # ...and the real run does not carry the marker either
+        for line in text():
+            self.assertFalse(line.startswith("[DRY-RUN]"), line)
 
         # Single alignment rule for both modes
         spec = importlib.util.spec_from_file_location("migrate_brain_under_test", MIGRATE_SCRIPT)
@@ -718,9 +747,9 @@ class TestCoEvolutionV3(unittest.TestCase):
         mb = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
         spec.loader.exec_module(mb)  # type: ignore[union-attr]
         self.assertEqual(mb._act("CREATED", "x"), "CREATED  x")
-        self.assertEqual(mb._act("CREATED", "x", dry_run=True), "[DRY-RUN] CREATED  x")
-        self.assertEqual(mb._act("RESTORED", "x", dry_run=True), "[DRY-RUN] RESTORED x")
+        self.assertEqual(mb._act("RESTORED", "x"), "RESTORED x")
         self.assertEqual(mb._act("UP-TO-DATE", "x"), "UP-TO-DATE x")
+        self.assertEqual(mb.DRY_PREFIX, "[DRY-RUN] ")
 
 
 if __name__ == "__main__":
