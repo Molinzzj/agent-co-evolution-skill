@@ -585,6 +585,30 @@ class TestCoEvolutionV3(unittest.TestCase):
         # The error must name a remedy that actually works
         self.assertIn("init --env", json.loads(r_blocked.stdout)["errors"][0])
 
+        # Passing an unfilled placeholder to --env is rejected without modifying files or creating backups
+        r_bad_env = _run([
+            sys.executable, str(BRAIN_SCRIPT), "init",
+            "--home", str(self.fake_home),
+            "--env", "<OS / shell / tools>",
+            "--json",
+        ])
+        self.assertNotEqual(r_bad_env.returncode, 0)
+        self.assertIn("placeholder", json.loads(r_bad_env.stdout)["errors"][0].lower())
+        self.assertEqual(len(sorted((self.brain / "backups").glob("pre-init-*"))), 0)
+
+        # Dry-run reports UPDATED consistently without writing or backing up
+        r_dry = _run([
+            sys.executable, str(BRAIN_SCRIPT), "init",
+            "--home", str(self.fake_home),
+            "--env", "Windows 11 / Git Bash / Python 3.13",
+            "--dry-run", "--json",
+        ])
+        self.assertEqual(r_dry.returncode, 0, r_dry.stderr)
+        dry_actions = [a for a in json.loads(r_dry.stdout)["actions"] if "profile.md" in a]
+        self.assertTrue(any(a.startswith("UPDATED") for a in dry_actions), dry_actions)
+        self.assertIn(placeholder, profile.read_text(encoding="utf-8"))
+        self.assertEqual(len(sorted((self.brain / "backups").glob("pre-init-*"))), 0)
+
         r_env = _run([
             sys.executable, str(BRAIN_SCRIPT), "init",
             "--home", str(self.fake_home),
@@ -617,6 +641,13 @@ class TestCoEvolutionV3(unittest.TestCase):
         self.assertEqual(r_again.returncode, 0, r_again.stderr)
         self.assertTrue(any(a.startswith("NOOP") for a in json.loads(r_again.stdout)["actions"]))
         self.assertEqual(len(sorted((self.brain / "backups").glob("pre-init-*"))), 1)
+
+        # Non-environment placeholders should not misleadingly suggest `init --env`
+        with profile.open("a", encoding="utf-8") as fh:
+            fh.write("- <TODO: custom note>\n")
+        r_custom_ph = _run([sys.executable, str(BRAIN_SCRIPT), "project", "--home", str(self.fake_home), "--hosts", "claude", "--json"])
+        self.assertNotEqual(r_custom_ph.returncode, 0)
+        self.assertNotIn("init --env", json.loads(r_custom_ph.stdout)["errors"][0])
 
     def test_11_hook_variants_stay_behaviourally_identical(self) -> None:
         hooks_dir = REPO_ROOT / "hooks"

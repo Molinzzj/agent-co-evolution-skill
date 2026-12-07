@@ -347,14 +347,18 @@ def _patch_profile_env(
             return [f"NOOP     {profile_path} (--env already applied)"]
         return [f"NOOP     {profile_path} (no environment placeholder left; edit profile.md directly)"]
 
+    patched = _fill_env_placeholder(existing, env_summary)
+    if patched == existing:
+        return [f"NOOP     {profile_path} (--env already applied)"]
+
     if dry_run:
-        return [f"WOULD-PATCH  {profile_path} (--env in place)"]
+        return [f"UPDATED  {profile_path} (--env patched in place)"]
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     backup_dir = brain_dir / "backups" / f"pre-init-{stamp}"
     backup_dir.mkdir(parents=True, exist_ok=True)
     (backup_dir / profile_path.name).write_bytes(profile_path.read_bytes())
-    _write_lf(profile_path, _fill_env_placeholder(existing, env_summary))
+    _write_lf(profile_path, patched)
     return [f"BACKUP   {backup_dir}", f"UPDATED  {profile_path} (--env patched in place)"]
 
 
@@ -510,6 +514,13 @@ def init_brain(
         secret_hits = scan_text_for_secrets(env)
         if secret_hits:
             return {"ok": False, "errors": [f"Refused to save secret pattern in --env ({', '.join(secret_hits[:5])})"], "actions": actions}
+        env_placeholders = find_template_placeholders(env)
+        if env_placeholders:
+            return {
+                "ok": False,
+                "errors": [f"Refused to save unfilled placeholder in --env ({', '.join(env_placeholders[:3])})"],
+                "actions": actions,
+            }
 
     profile_text = _load_template_or_default("profile.md", DEFAULT_PROFILE_MD)
     if env.strip():
@@ -680,10 +691,14 @@ def project_brain(
         if not allow_placeholders:
             placeholders = find_template_placeholders(profile_text)
             if placeholders:
+                env_hint = (
+                    "run 'brain_engine.py init --env \"<OS / shell / tools>\"' to patch profile.md in place, "
+                    if ENV_PLACEHOLDER in placeholders
+                    else ""
+                )
                 errors.append(
                     f"{profile_path}: contains unfilled template placeholder(s): {', '.join(placeholders[:3])}. "
-                    f"Fill them in, run 'brain_engine.py init --env \"<OS / shell / tools>\"' to patch profile.md in place, "
-                    "or pass --allow-placeholders to project anyway."
+                    f"Fill them in, {env_hint}or pass --allow-placeholders to project anyway."
                 )
         if errors:
             return {"ok": False, "errors": errors, "actions": actions, "backups": backups}

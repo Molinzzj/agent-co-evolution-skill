@@ -39,12 +39,14 @@ Replace the `SessionStart` block in `hooks/hooks.json` with the block from
 [`hooks.powershell.json`](hooks.powershell.json) — a single `python -c` call with no
 shell operators, verified working under PowerShell 5.1 (`rc=0`).
 
-If you are on Windows but your host runs hooks through Git Bash or `cmd.exe`, keep the
-default file. Verify with:
+Before switching, confirm `python` is available on `PATH` in PowerShell:
 
 ```powershell
 '{}' | python -c "import sys; print(sys.version)"
 ```
+
+If you are on Windows but your host runs hooks through Git Bash or `cmd.exe`, keep the
+default file.
 
 ## Debugging by hand
 
