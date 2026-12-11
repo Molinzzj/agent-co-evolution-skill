@@ -81,7 +81,7 @@ def resolve_brain_dir(brain: Path | None = None, home: Path | None = None) -> Pa
     return base_home / ".co-evo"
 
 
-def _dsh_root(home: Path) -> Path:
+def _dsh_root(home: Path) -> Path:  # keep in sync with brain_engine._dsh_root
     """Resolve the DeepSeek Harness home: `$DSH_HOME` for the real home, else `~/.dsh`."""
     env_dir = os.environ.get("DSH_HOME", "").strip()
     if env_dir and home.resolve() == Path.home().resolve():

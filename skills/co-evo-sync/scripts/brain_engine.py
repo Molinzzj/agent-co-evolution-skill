@@ -461,7 +461,7 @@ def _find_workbuddy_desktop_global(home: Path) -> Path | None:
     return None
 
 
-def _dsh_root(home: Path) -> Path:
+def _dsh_root(home: Path) -> Path:  # keep in sync with capability_radar._dsh_root
     """Resolve the DeepSeek Harness home: `$DSH_HOME` for the real user home, else `~/.dsh`.
 
     An explicit `--home` stays authoritative so tests and sandboxed runs never write the
@@ -514,7 +514,7 @@ def detect_hosts(home: Path | None = None, brain: Path | None = None) -> dict[st
         "claude": [h / ".claude"],
         "codex": [h / ".codex", h / ".agents"],
         "cursor": [h / ".cursor"],
-        "dsh": [_dsh_root(h), _dsh_root(h) / "skills"],
+        "dsh": [_dsh_root(h)],
         "gemini-cli": [h / ".gemini" / "settings.json", h / ".gemini" / "skills"],
         "opencode": [h / ".config" / "opencode"],
         "workbuddy-desktop": [h / ".workbuddy"],
