@@ -29,6 +29,7 @@ CLI_PROBES: dict[str, tuple[str, ...]] = {
     "claude": ("claude",),
     "codex": ("codex",),
     "cursor": ("cursor",),
+    "dsh": ("dsh",),
     "gemini-cli": ("gemini",),
     "opencode": ("opencode",),
     "workbuddy-cli": ("codebuddy",),
@@ -80,6 +81,14 @@ def resolve_brain_dir(brain: Path | None = None, home: Path | None = None) -> Pa
     return base_home / ".co-evo"
 
 
+def _dsh_root(home: Path) -> Path:
+    """Resolve the DeepSeek Harness home: `$DSH_HOME` for the real home, else `~/.dsh`."""
+    env_dir = os.environ.get("DSH_HOME", "").strip()
+    if env_dir and home.resolve() == Path.home().resolve():
+        return Path(env_dir).expanduser().resolve()
+    return home / ".dsh"
+
+
 def load_registry(brain_dir: Path) -> dict[str, Any]:
     reg_path = brain_dir / "capabilities" / "registry.json"
     if reg_path.is_file():
@@ -118,6 +127,7 @@ def probe_local(*, home: Path | None = None, brain: Path | None = None) -> dict[
         "claude": h / ".claude",
         "codex": h / ".codex",
         "cursor": h / ".cursor",
+        "dsh": _dsh_root(h),
         "gemini-cli": h / ".gemini",
         "opencode": h / ".config" / "opencode",
         "workbuddy-desktop": h / ".workbuddy",

@@ -4,7 +4,7 @@
 
 **让你的协作习惯、跨项目经验、个人成长笔记和项目记忆彻底脱离单一 AI 厂商——换任何 AI 都能直接接着干活；未来出现比 Skill、MCP 更强的新能力时，也能在不丢任何知识的前提下安全升级。**
 
-原生支持 **Antigravity、Claude Code、OpenAI Codex、Cursor、Gemini CLI、OpenCode、WorkBuddy（Desktop / CLI）**。纯 Python 3.10+ 零外部依赖、零后台常驻服务、默认不写明文凭据。
+原生支持 **Antigravity、Claude Code、OpenAI Codex、Cursor、DeepSeek Harness（DSH）、Gemini CLI、OpenCode、WorkBuddy（Desktop / CLI）**。纯 Python 3.10+ 零外部依赖、零后台常驻服务、默认不写明文凭据。
 
 ## 适用场景与边界
 
@@ -38,6 +38,8 @@ npx skills add Molinzzj/agent-co-evolution-skill
 codebuddy plugin marketplace add Molinzzj/agent-co-evolution-skill
 codebuddy plugin install agent-co-evolution@agent-co-evolution-skill
 ```
+
+> **DeepSeek Harness（DSH）**：DSH 的用户级 skills 目录是 `~/.dsh/skills/`，项目级是 `<repo>/.dsh/skills/`。把 `skills/co-evo-*` 每个目录按 `<name>/SKILL.md` 平铺放进去（别把整个仓库嵌套进去）。之后 `project --hosts auto` 会把托管块写进 `$DSH_HOME/AGENTS.md`（默认 `~/.dsh/AGENTS.md`）。
 
 ### 2. 一次初始化，同步到本机全部 AI
 直接跟你的 AI 说一句：

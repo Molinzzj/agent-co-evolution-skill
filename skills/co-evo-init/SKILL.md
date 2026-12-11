@@ -2,10 +2,10 @@
 name: co-evo-init
 description: "Bootstrap ~/.co-evo/ personal brain across all detected AI hosts, or scaffold a host-neutral <repo>/.co-evo/ workspace (light or standard tier). 一键初始化跨AI个人大脑与自动多宿主投影，或建好新项目.co-evo工作区骨架。"
 license: MIT
-compatibility: "Works with any Agent Skills client (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, OpenCode, WorkBuddy). Scripts require Python 3.10+."
+compatibility: "Works with any Agent Skills client (Antigravity, Claude Code, Codex, Cursor, DeepSeek Harness, Gemini CLI, OpenCode, WorkBuddy). Scripts require Python 3.10+."
 metadata:
   author: Molinzzj
-  version: "3.2.0"
+  version: "3.3.0"
 ---
 
 # Personal Brain & Workspace Bootstrap (`co-evo-init`)

@@ -4,7 +4,7 @@
 
 **Carry your memory, habits, cross-project lessons, and growth seamlessly across different AI assistants—and let your AI upgrade the delivery layer whenever stronger paradigms beyond Skill or MCP appear.**
 
-Works across **Antigravity, Claude Code, OpenAI Codex, Cursor, Gemini CLI, OpenCode, and WorkBuddy (Desktop & CLI)**. Zero external dependencies (Python 3.10+ stdlib only), zero background daemon, strict zero-plaintext-secret guards.
+Works across **Antigravity, Claude Code, OpenAI Codex, Cursor, DeepSeek Harness (DSH), Gemini CLI, OpenCode, and WorkBuddy (Desktop & CLI)**. Zero external dependencies (Python 3.10+ stdlib only), zero background daemon, strict zero-plaintext-secret guards.
 
 ## When to Use (and When Not To)
 
@@ -40,6 +40,8 @@ Or via Plugin Marketplace (auto-enables `SessionStart` hook):
 codebuddy plugin marketplace add Molinzzj/agent-co-evolution-skill
 codebuddy plugin install agent-co-evolution@agent-co-evolution-skill
 ```
+
+> **DeepSeek Harness (DSH)**: DSH discovers user skills at `~/.dsh/skills/` and project skills at `<repo>/.dsh/skills/`. Copy each `skills/co-evo-*` directory there as a flat `<name>/SKILL.md` bundle (don't nest the whole repo). `project --hosts auto` then writes the managed block into `$DSH_HOME/AGENTS.md` (default `~/.dsh/AGENTS.md`).
 
 ### 2. Initialize Once Across All Installed AIs
 Just tell your AI:

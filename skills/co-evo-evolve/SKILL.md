@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Works with any Agent Skills client. Scripts require Python 3.10+."
 metadata:
   author: Molinzzj
-  version: "3.2.0"
+  version: "3.3.0"
 ---
 
 # Paradigm-Agnostic Evolution & Migration (`co-evo-evolve`)

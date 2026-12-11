@@ -4,6 +4,22 @@ All notable changes to `agent-co-evolution-skill` are documented in this file.
 
 > **v3.x Schema Freeze**: The `~/.co-evo/` and `<repo>/.co-evo/` directory layouts and `schema_version: "3.0"` file formats are frozen for the entire v3.x series. Subsequent v3.x releases are strictly backward-compatible bug fixes and additive enhancements.
 
+## [3.3.0] - 2026-12-11
+
+`schema_version: "3.0"` is unchanged. **DeepSeek Harness (DSH)** joins the host roster as the ninth target. Existing installs gain the `dsh` row only after this release, so `project --hosts auto` starts writing `$DSH_HOME/AGENTS.md` on the next run; no other host's blocks are migrated or rewritten. `detect` reports `dsh` only when `$DSH_HOME` or `~/.dsh` exists.
+
+### Added
+
+- **`dsh` host adapter** (`brain_engine.py`): managed block into `$DSH_HOME/AGENTS.md` (default `~/.dsh/AGENTS.md`) and a project pointer into `<repo>/AGENTS.md`, deduplicated with Codex/OpenCode when both hosts are detected. `DSH_HOME` is honored for the real user home only, so an explicit `--home` (tests, sandboxes) stays authoritative.
+- **`scaffold_project.py --host dsh`**: `<repo>/AGENTS.md` plus issue the `.dsh/skills` project skills path.
+- **`session_probe.py`**: `.dsh` added to the workspace init markers, skill directories, and excluded config roots.
+- **Capability Radar**: local `dsh` CLI/directory probing (`CLI_PROBES`, `host_dirs`).
+
+### Known limits
+
+- DSH has no `SessionStart` hook path in this release; the projected `AGENTS.md` is the delivery mechanism, which DSH loads as its user-global instruction chain on the first request of every session anyway.
+- DSH is not in the Capability Radar `trusted_sources` yet. Its canonical GitHub release feed is unverified, and a wrong URL would surface as a permanent 404 warning, so the radar skips it rather than guess.
+
 ## [3.2.0] - 2026-12-07
 
 `schema_version: "3.0"` is unchanged. `co-evo-audit` gains coverage for three spellings it used to read as clean, and two honesty bugs are fixed in the sync scripts. **Verdicts are stricter**: a payload that scanned `LOW` before can fail `--strict` now, so if you installed something with 3.1.0, re-running the scan on it will read differently.
