@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -43,7 +44,9 @@ BANNED_TERMS = [
 ]
 
 
-def _run(cmd: list[str], *, input_text: str | None = None) -> subprocess.CompletedProcess[str]:
+def _run(
+    cmd: list[str], *, input_text: str | None = None, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
     kwargs: dict[str, object] = {
         "capture_output": True,
         "text": True,
@@ -54,6 +57,8 @@ def _run(cmd: list[str], *, input_text: str | None = None) -> subprocess.Complet
         kwargs["stdin"] = subprocess.DEVNULL
     else:
         kwargs["input"] = input_text
+    if env is not None:
+        kwargs["env"] = {**os.environ, **env}
     return subprocess.run(cmd, **kwargs)  # type: ignore[arg-type]
 
 
@@ -76,6 +81,7 @@ class TestCoEvolutionV3(unittest.TestCase):
         (self.fake_home / ".codex").mkdir(parents=True)
         (self.fake_home / ".cursor").mkdir(parents=True)
         (self.fake_home / ".codebuddy").mkdir(parents=True)
+        (self.fake_home / ".dsh").mkdir(parents=True)
 
     def test_01_brain_detect_init_project_idempotent(self) -> None:
         self._seed_fake_hosts()
@@ -84,7 +90,7 @@ class TestCoEvolutionV3(unittest.TestCase):
         self.assertEqual(r_det.returncode, 0, r_det.stderr)
         det = json.loads(r_det.stdout)
         self.assertFalse(det["brain_initialized"])
-        for h in ("antigravity", "claude", "codex", "cursor", "gemini-cli", "workbuddy-cli"):
+        for h in ("antigravity", "claude", "codex", "cursor", "dsh", "gemini-cli", "workbuddy-cli"):
             self.assertIn(h, det["detected_hosts"])
 
         r_init = _run([sys.executable, str(BRAIN_SCRIPT), "init", "--home", str(self.fake_home), "--json"])
@@ -122,13 +128,88 @@ class TestCoEvolutionV3(unittest.TestCase):
         self.assertTrue((self.fake_home / ".claude" / "CLAUDE.md").is_file())
         self.assertTrue((self.fake_home / ".codex" / "AGENTS.md").is_file())
         self.assertTrue((self.fake_home / ".codebuddy" / "CODEBUDDY.md").is_file())
+        self.assertTrue((self.fake_home / ".dsh" / "AGENTS.md").is_file())
         self.assertTrue((self.brain / "exports" / "cursor-user-rules.txt").is_file())
 
         # Second projection must be byte-for-byte idempotent
         before_bytes = (self.fake_home / ".gemini" / "GEMINI.md").read_bytes()
+        before_dsh = (self.fake_home / ".dsh" / "AGENTS.md").read_bytes()
         r_proj2 = _run([sys.executable, str(BRAIN_SCRIPT), "project", "--home", str(self.fake_home), "--hosts", "auto"])
         self.assertEqual(r_proj2.returncode, 0, r_proj2.stderr)
         self.assertEqual(before_bytes, (self.fake_home / ".gemini" / "GEMINI.md").read_bytes())
+        self.assertEqual(before_dsh, (self.fake_home / ".dsh" / "AGENTS.md").read_bytes())
+
+    def test_01b_dsh_host_projection_and_env_isolation(self) -> None:
+        self._seed_fake_hosts()
+        decoy = self.tmp / "decoy_dsh"
+        r_init = _run([
+            sys.executable, str(BRAIN_SCRIPT), "init",
+            "--home", str(self.fake_home),
+            "--env", "Windows / PowerShell / Python",
+            "--json",
+        ])
+        self.assertEqual(r_init.returncode, 0, r_init.stderr)
+
+        # An explicit --home must stay authoritative even when DSH_HOME is exported.
+        r_proj = _run(
+            [sys.executable, str(BRAIN_SCRIPT), "project", "--home", str(self.fake_home), "--hosts", "dsh", "--json"],
+            env={"DSH_HOME": str(decoy)},
+        )
+        self.assertEqual(r_proj.returncode, 0, r_proj.stderr)
+        self.assertTrue(json.loads(r_proj.stdout)["ok"])
+
+        dsh_md = self.fake_home / ".dsh" / "AGENTS.md"
+        self.assertTrue(dsh_md.is_file())
+        self.assertFalse((decoy / "AGENTS.md").exists(), "explicit --home must ignore DSH_HOME")
+        self.assertFalse(
+            (self.fake_home / ".claude" / "CLAUDE.md").exists(), "--hosts dsh must not touch other hosts"
+        )
+        text = dsh_md.read_text(encoding="utf-8")
+        self.assertIn("<!-- co-evo:managed:start", text)
+        self.assertIn("<!-- co-evo:managed:end -->", text)
+
+        before = dsh_md.read_bytes()
+        _run(
+            [sys.executable, str(BRAIN_SCRIPT), "project", "--home", str(self.fake_home), "--hosts", "dsh"],
+            env={"DSH_HOME": str(decoy)},
+        )
+        self.assertEqual(before, dsh_md.read_bytes())
+
+    def test_01c_dsh_project_rule_dedup_and_scaffold(self) -> None:
+        self._seed_fake_hosts()
+        _run([sys.executable, str(BRAIN_SCRIPT), "init", "--home", str(self.fake_home), "--env", "Windows / PowerShell / Python"])
+
+        # Codex and DSH share <repo>/AGENTS.md: the block is written exactly once.
+        ws = self.tmp / "demo_ws"
+        (ws / ".co-evo").mkdir(parents=True)
+        (ws / ".co-evo" / "state.md").write_text("# Demo\n\n- state\n", encoding="utf-8")
+        r_ws = _run([
+            sys.executable, str(BRAIN_SCRIPT), "project",
+            "--home", str(self.fake_home),
+            "--hosts", "codex,dsh",
+            "--workspace", str(ws),
+            "--workspace-only",
+            "--json",
+        ])
+        self.assertEqual(r_ws.returncode, 0, r_ws.stderr)
+        agents_md = ws / "AGENTS.md"
+        self.assertTrue(agents_md.is_file())
+        text = agents_md.read_text(encoding="utf-8")
+        self.assertEqual(text.count("<!-- co-evo:project:start"), 1, "shared AGENTS.md must be deduped")
+        self.assertIn("Co-Evolution Project Context", text)
+
+        # Scaffold resolves the DSH host to <repo>/AGENTS.md.
+        scaf = self.tmp / "scaf_dsh"
+        r_scaf = _run([
+            sys.executable, str(SCAFFOLD_SCRIPT),
+            "--target", str(scaf),
+            "--host", "dsh",
+            "--name", "demo",
+        ])
+        self.assertEqual(r_scaf.returncode, 0, r_scaf.stderr)
+        self.assertTrue((scaf / "AGENTS.md").is_file())
+        meta = json.loads((scaf / ".co-evo" / "meta.json").read_text(encoding="utf-8"))
+        self.assertIn("AGENTS.md", meta["adapters_projected"])
 
     def test_02_remember_search_secret_guard_and_drift(self) -> None:
         self._seed_fake_hosts()

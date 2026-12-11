@@ -32,6 +32,7 @@ INIT_OR_OPTOUT_MARKERS = {
     ".claude",
     ".cursor",
     ".codebuddy",
+    ".dsh",
     ".workbuddy",
     ".opencode",
     ".agent-no-init",
@@ -56,6 +57,7 @@ SKILL_DIRS = (
     ".agents",
     ".claude",
     ".codebuddy",
+    ".dsh",
     ".workbuddy",
     ".cursor",
     ".opencode",
@@ -94,6 +96,7 @@ def get_excluded_roots() -> set[Path]:
         home / ".codex",
         home / ".cursor",
         home / ".config" / "opencode",
+        home / ".dsh",
         home / ".workbuddy",
         home / ".codebuddy",
     ]

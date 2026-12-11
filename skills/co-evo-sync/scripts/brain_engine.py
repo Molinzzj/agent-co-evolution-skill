@@ -68,6 +68,7 @@ ALL_HOSTS = (
     "claude",
     "codex",
     "cursor",
+    "dsh",
     "gemini-cli",
     "opencode",
     "workbuddy-desktop",
@@ -460,12 +461,25 @@ def _find_workbuddy_desktop_global(home: Path) -> Path | None:
     return None
 
 
+def _dsh_root(home: Path) -> Path:  # keep in sync with capability_radar._dsh_root
+    """Resolve the DeepSeek Harness home: `$DSH_HOME` for the real user home, else `~/.dsh`.
+
+    An explicit `--home` stays authoritative so tests and sandboxed runs never write the
+    developer's real DSH config through an inherited environment variable.
+    """
+    env_dir = os.environ.get("DSH_HOME", "").strip()
+    if env_dir and home.resolve() == Path.home().resolve():
+        return Path(env_dir).expanduser().resolve()
+    return home / ".dsh"
+
+
 def _host_global_target(host: str, home: Path) -> Path | None:
     mapping: dict[str, Path | None] = {
         "antigravity": home / ".gemini" / "GEMINI.md",
         "claude": home / ".claude" / "CLAUDE.md",
         "codex": home / ".codex" / "AGENTS.md",
         "cursor": None,
+        "dsh": _dsh_root(home) / "AGENTS.md",
         "gemini-cli": home / ".gemini" / "GEMINI.md",
         "opencode": home / ".config" / "opencode" / "AGENTS.md",
         "workbuddy-desktop": None,
@@ -480,6 +494,7 @@ def host_project_target(host: str, workspace: Path) -> Path | None:
         "claude": workspace / "CLAUDE.md",
         "codex": workspace / "AGENTS.md",
         "cursor": workspace / ".cursor" / "rules" / "co-evo.mdc",
+        "dsh": workspace / "AGENTS.md",
         "gemini-cli": workspace / "GEMINI.md",
         "opencode": workspace / "AGENTS.md",
         "workbuddy-desktop": None,
@@ -499,6 +514,7 @@ def detect_hosts(home: Path | None = None, brain: Path | None = None) -> dict[st
         "claude": [h / ".claude"],
         "codex": [h / ".codex", h / ".agents"],
         "cursor": [h / ".cursor"],
+        "dsh": [_dsh_root(h)],
         "gemini-cli": [h / ".gemini" / "settings.json", h / ".gemini" / "skills"],
         "opencode": [h / ".config" / "opencode"],
         "workbuddy-desktop": [h / ".workbuddy"],

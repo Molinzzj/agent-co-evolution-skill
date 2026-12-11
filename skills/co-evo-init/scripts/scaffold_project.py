@@ -28,6 +28,7 @@ HOST_MAP: dict[str, tuple[str | None, str]] = {
     "claude": ("CLAUDE.md", ".claude/skills"),
     "codex": ("AGENTS.md", ".agents/skills"),
     "cursor": (".cursor/rules/co-evo.mdc", ".cursor/skills"),
+    "dsh": ("AGENTS.md", ".dsh/skills"),
     "gemini-cli": ("GEMINI.md", ".gemini/skills"),
     "gemini": ("GEMINI.md", ".gemini/skills"),
     "opencode": ("AGENTS.md", ".opencode/skills"),
